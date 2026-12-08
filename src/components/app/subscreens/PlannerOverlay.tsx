@@ -6,12 +6,12 @@ import { useAlerts } from "@/components/app/AlertsCenter";
 import { distanceKm } from "@/lib/alerts";
 import { OverlayShell } from "@/components/app/OverlayShell";
 import {
+  findMetroRoute,
   getUpcomingMetroTrains,
   MAP_METRO_STATIONS,
   METRO_LINE_1,
   METRO_LINE_2,
   METRO_LINE_4,
-  METRO_ROUTE_INFO,
   SAMPLE_METRO_JOURNEY,
 } from "@/lib/transit-data";
 import { cn } from "@/lib/utils";
@@ -101,16 +101,18 @@ export function PlannerOverlay() {
     });
   }, [allStations, stationQuery, showFromList, to, from]);
 
+  const routeStations = useMemo(() => findMetroRoute(from, to), [from, to]);
+
   const journeyStats = useMemo(() => {
     if (!to) return null;
     const p1 = MAP_METRO_STATIONS.find((s) => s.name === from);
     const p2 = MAP_METRO_STATIONS.find((s) => s.name === to);
-    const km = p1 && p2 ? Math.max(1.2, distanceKm(p1, p2) * 1.18) : 6.5;
-    const stops = Math.max(2, Math.round(km / 1.25));
-    const mins = Math.max(4, Math.round(km * 2.1));
+    const km = p1 && p2 ? Math.max(1.2, distanceKm(p1, p2) * 1.18) : Math.max(1.5, routeStations.length * 1.1);
+    const stops = routeStations.length > 0 ? routeStations.length : Math.max(2, Math.round(km / 1.25));
+    const mins = Math.max(4, routeStations.length > 0 ? (routeStations.length - 1) * 3 : Math.round(km * 2.1));
     const fare = km <= 2 ? 10 : km <= 5 ? 20 : km <= 12 ? 30 : km <= 21 ? 40 : 50;
     return { fare, stops, mins, km: km.toFixed(1) };
-  }, [from, to]);
+  }, [from, to, routeStations]);
 
   return (
     <OverlayShell title="Travel Planner" onClose={closeOverlay}>
@@ -329,25 +331,58 @@ export function PlannerOverlay() {
           </button>
           {routeOpen && (
             <div className="border-t border-slate-100 px-4 py-4">
-              <div className="flex items-start gap-3">
-                <div className="relative mt-1.5 flex flex-col items-center">
-                  <span className="h-3 w-3 rounded-full bg-[#1E9E5A]" />
-                  <span className="my-1 w-0.5 flex-1 border-l-2 border-dotted border-slate-300" />
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 text-[#E53935]" fill="currentColor" aria-hidden>
-                    <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
-                  </svg>
+              {!to || routeStations.length === 0 ? (
+                <p className="py-2 text-center text-[12px] font-medium text-slate-400">
+                  Select a destination station to view the route &amp; interchanges.
+                </p>
+              ) : (
+                <div className="flex items-stretch gap-3">
+                  <div className="relative flex flex-col items-center py-1.5">
+                    <span className="h-3 w-3 shrink-0 rounded-full bg-[#1E9E5A]" />
+                    <span className="my-1 w-0.5 flex-1 border-l-2 border-dotted border-slate-300" />
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-[#E53935]" fill="currentColor" aria-hidden>
+                      <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    {routeStations.map((s, i) => (
+                      <div key={`${s.line}-${s.name}`} className="flex items-center justify-between py-[5px]">
+                        <span
+                          className={cn(
+                            "text-[12.5px]",
+                            i === 0 || i === routeStations.length - 1
+                              ? "font-bold text-slate-800"
+                              : s.isInterchange
+                                ? "font-semibold text-slate-700"
+                                : "font-medium text-slate-500",
+                          )}
+                        >
+                          {s.name}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {s.isInterchange && (
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700">
+                              Interchange
+                            </span>
+                          )}
+                          <span
+                            className={cn(
+                              "rounded-full px-1.5 py-0.5 text-[8.5px] font-bold",
+                              s.line === "Blue"
+                                ? "bg-blue-50 text-blue-600"
+                                : s.line === "Yellow"
+                                  ? "bg-amber-50 text-amber-700"
+                                  : "bg-emerald-50 text-emerald-600",
+                            )}
+                          >
+                            {s.line}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex-1">
-                  {METRO_ROUTE_INFO.map((s, i) => (
-                    <div key={s} className="flex items-center justify-between py-[5px]">
-                      <span className={cn("text-[12.5px]", i === 0 || i === METRO_ROUTE_INFO.length - 1 ? "font-bold text-slate-800" : "font-medium text-slate-500")}>
-                        {s}
-                      </span>
-                      {i === 2 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700">Interchange</span>}
-                    </div>
-                  ))}
-                </div>
-              </div>
+              )}
             </div>
           )}
         </div>

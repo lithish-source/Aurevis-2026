@@ -137,6 +137,114 @@ export const METRO_ROUTE_INFO: string[] = [
   "Government Estate",
 ];
 
+export type RouteHop = {
+  name: string;
+  line: "Blue" | "Green" | "Yellow";
+  isInterchange?: boolean;
+};
+
+/** Compute the shortest station-by-station Metro path across Blue, Green, and Yellow lines. */
+export function findMetroRoute(fromName: string, toName: string): RouteHop[] {
+  if (!fromName || !toName || fromName === toName) return [];
+
+  const lines: { line: "Blue" | "Green" | "Yellow"; stations: MetroStation[] }[] = [
+    { line: "Blue", stations: METRO_LINE_1 },
+    { line: "Green", stations: METRO_LINE_2 },
+    { line: "Yellow", stations: METRO_LINE_4 },
+  ];
+
+  // Build adjacency list keyed by "Line:Name" so line transfers at shared stations are explicit
+  const adj = new Map<string, { next: string; cost: number }[]>();
+  const addEdge = (a: string, b: string, cost: number) => {
+    if (!adj.has(a)) adj.set(a, []);
+    adj.get(a)!.push({ next: b, cost });
+  };
+
+  const nameToNodes = new Map<string, string[]>();
+  for (const { line, stations } of lines) {
+    for (let i = 0; i < stations.length; i++) {
+      const key = `${line}:${stations[i].name}`;
+      if (!nameToNodes.has(stations[i].name)) nameToNodes.set(stations[i].name, []);
+      nameToNodes.get(stations[i].name)!.push(key);
+      if (i > 0) {
+        const prevKey = `${line}:${stations[i - 1].name}`;
+        addEdge(prevKey, key, 1);
+        addEdge(key, prevKey, 1);
+      }
+    }
+  }
+
+  // Connect interchange nodes (same station name on different lines, small transfer penalty = 2)
+  for (const nodes of nameToNodes.values()) {
+    if (nodes.length > 1) {
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          addEdge(nodes[i], nodes[j], 2);
+          addEdge(nodes[j], nodes[i], 2);
+        }
+      }
+    }
+  }
+
+  const startNodes = nameToNodes.get(fromName) ?? [];
+  const endSet = new Set(nameToNodes.get(toName) ?? []);
+  if (startNodes.length === 0 || endSet.size === 0) return [];
+
+  // Dijkstra for shortest path with minimum transfers
+  const dist = new Map<string, number>();
+  const prev = new Map<string, string | null>();
+  const queue: { node: string; d: number }[] = [];
+
+  for (const s of startNodes) {
+    dist.set(s, 0);
+    prev.set(s, null);
+    queue.push({ node: s, d: 0 });
+  }
+
+  let targetNode: string | null = null;
+  while (queue.length > 0) {
+    queue.sort((a, b) => a.d - b.d);
+    const cur = queue.shift()!;
+    if (endSet.has(cur.node)) {
+      targetNode = cur.node;
+      break;
+    }
+    if (cur.d > (dist.get(cur.node) ?? Infinity)) continue;
+    for (const edge of adj.get(cur.node) ?? []) {
+      const nd = cur.d + edge.cost;
+      if (nd < (dist.get(edge.next) ?? Infinity)) {
+        dist.set(edge.next, nd);
+        prev.set(edge.next, cur.node);
+        queue.push({ node: edge.next, d: nd });
+      }
+    }
+  }
+
+  if (!targetNode) return [];
+
+  const rawPath: string[] = [];
+  let walk: string | null = targetNode;
+  while (walk) {
+    rawPath.unshift(walk);
+    walk = prev.get(walk) ?? null;
+  }
+
+  const result: RouteHop[] = [];
+  for (const node of rawPath) {
+    const [line, ...rest] = node.split(":");
+    const name = rest.join(":");
+    const last = result[result.length - 1];
+    if (last && last.name === name) {
+      // Line transfer occurred at this station
+      last.isInterchange = true;
+      last.line = line as "Blue" | "Green" | "Yellow";
+    } else {
+      result.push({ name, line: line as "Blue" | "Green" | "Yellow" });
+    }
+  }
+  return result;
+}
+
 // ─── MTC buses ───────────────────────────────────────────────────────────────
 
 export type LiveBus = {
