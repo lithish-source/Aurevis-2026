@@ -558,6 +558,9 @@ export const MAP_BUS_STOPS: MapPin[] = [
   { name: "Thiruvanmiyur", lat: 12.983, lon: 80.2594 },
   { name: "Mylapore Tank", lat: 13.0338, lon: 80.2687 },
   { name: "Ambattur OT", lat: 13.1143, lon: 80.1548 },
+  { name: "Ennore Bus Stand", lat: 13.2197, lon: 80.3205 },
+  { name: "Minjur Bus Stand", lat: 13.2761, lon: 80.2584, active: true },
+  { name: "Ponneri Bus Stand", lat: 13.3379, lon: 80.1945 },
 ];
 
 export function getNearbyRoutesForArea(
@@ -643,6 +646,10 @@ export const MAP_RAILWAY_STATIONS: MapPin[] = [
   { name: "Chennai Beach", lat: 13.0917, lon: 80.2921 },
   { name: "Chennai Central", lat: 13.0832, lon: 80.2755 },
   { name: "Chennai Egmore", lat: 13.0777, lon: 80.2614 },
+  { name: "Ennore", lat: 13.2175, lon: 80.3185 },
+  { name: "Athipattu", lat: 13.2494, lon: 80.2891 },
+  { name: "Minjur", lat: 13.2793, lon: 80.2598 },
+  { name: "Ponneri", lat: 13.3379, lon: 80.1945 },
 ];
 
 // ─── Travel passes ───────────────────────────────────────────────────────────
