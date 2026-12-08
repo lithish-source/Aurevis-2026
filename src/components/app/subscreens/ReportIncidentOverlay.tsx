@@ -253,7 +253,7 @@ export function ReportIncidentOverlay() {
       () => {
         setLoc({ mode: "fallback", area: { label: area.label, lat: area.lat, lon: area.lon } });
       },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30_000 },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
     );
   }, [area.label, area.lat, area.lon]);
 

@@ -8,9 +8,9 @@ import {
   MAP_BUS_STOPS,
   MAP_METRO_STATIONS,
   MAP_RAILWAY_STATIONS,
-  USER_LOCATION,
   type MapPin,
 } from "@/lib/transit-data";
+import { useAlerts } from "@/components/app/AlertsCenter";
 import { busStopIcon, metroIcon, railwayIcon, userPinIcon, socialEventIcon } from "@/components/app/map-icons";
 import { SmartTileLayer } from "@/components/app/SmartTileLayer";
 import { type PulseMapEvent, TYPE_GLYPH, TYPE_LABEL } from "@/components/app/LeafletSocialMap";
@@ -25,7 +25,7 @@ export type NearbyStopPin = MapPin & { distanceM?: number };
 
 /** Keeps the map in sync with its container size (the bottom sheet reveals it
  *  progressively) and handles the external "locate me" button. */
-function MapHousekeeping() {
+function MapHousekeeping({ lat, lon }: { lat: number; lon: number }) {
   const map = useMap();
   useEffect(() => {
     const container = map.getContainer();
@@ -40,10 +40,14 @@ function MapHousekeeping() {
   }, [map]);
 
   useEffect(() => {
-    const onLocate = () => map.setView([USER_LOCATION.lat, USER_LOCATION.lon], 16, { animate: true });
+    map.setView([lat, lon], map.getZoom(), { animate: true });
+  }, [map, lat, lon]);
+
+  useEffect(() => {
+    const onLocate = () => map.setView([lat, lon], 16, { animate: true });
     window.addEventListener("chennai-one:locate", onLocate);
     return () => window.removeEventListener("chennai-one:locate", onLocate);
-  }, [map]);
+  }, [map, lat, lon]);
   return null;
 }
 
@@ -67,6 +71,7 @@ export function LeafletCityMap({
   incidents?: PulseMapEvent[];
   onSelectIncident?: (e: PulseMapEvent) => void;
 }) {
+  const { area } = useAlerts();
   const [fetchedIncidents, setFetchedIncidents] = useState<PulseMapEvent[]>([]);
 
   useEffect(() => {
@@ -112,7 +117,7 @@ export function LeafletCityMap({
   return (
     <div className={cn("relative h-full w-full", className)} aria-label="Neighbourhood map">
       <MapContainer
-        center={[USER_LOCATION.lat, USER_LOCATION.lon]}
+        center={[area.lat, area.lon]}
         zoom={15}
         minZoom={12}
         maxZoom={18}
@@ -122,12 +127,12 @@ export function LeafletCityMap({
         style={{ height: "100%", width: "100%" }}
       >
         <SmartTileLayer />
-        <MapHousekeeping />
+        <MapHousekeeping lat={area.lat} lon={area.lon} />
 
         {/* user location — blue walking pin */}
-        <Marker position={[USER_LOCATION.lat, USER_LOCATION.lon]} icon={userPinIcon()} zIndexOffset={500}>
+        <Marker position={[area.lat, area.lon]} icon={userPinIcon()} zIndexOffset={500}>
           <Tooltip direction="top" offset={[0, -58]} opacity={1}>
-            You are here · Ramapuram
+            You are here · {area.label}
           </Tooltip>
         </Marker>
 

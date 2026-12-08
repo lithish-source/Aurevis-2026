@@ -6,12 +6,10 @@ import {
   MODE_CARDS,
   NEARBY_ROUTES,
   NEARBY_STOP,
-  USER_AREA,
-  USER_LOCATION,
   type ModeCardId,
 } from "@/lib/transit-data";
 import { CityMapLeaflet } from "@/components/app/maps";
-import { AreaAlertBanner } from "@/components/app/AlertsCenter";
+import { AreaAlertBanner, useAlerts } from "@/components/app/AlertsCenter";
 import { reportEvent } from "@/lib/reporting";
 import { cn } from "@/lib/utils";
 
@@ -33,11 +31,14 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 // ─── shared status block ─────────────────────────────────────────────────────
 
 function AreaStatus({ mapMode = false }: { mapMode?: boolean }) {
+  const { area, locating } = useAlerts();
   return (
     <div className="px-6 text-center">
       <p className="text-[15px] font-semibold leading-snug text-[#111]">
         You are in <span aria-hidden>↗</span>{" "}
-        <span className="underline underline-offset-2 decoration-[#111]/60">{USER_AREA}.</span>
+        <span className="underline underline-offset-2 decoration-[#111]/60">
+          {locating ? "Detecting location…" : `${area.label}.`}
+        </span>
       </p>
       <p className="mt-0.5 text-[12.5px] font-medium text-[#3C3C43]">
         {mapMode ? "Bus stops, metro & railway stations nearby." : "No buses available around you."}
@@ -235,6 +236,7 @@ function RupeePhoneMock() {
 
 export function HomeScreen() {
   const { openOverlay, setPlannerMode, setLiveMode } = useApp();
+  const { area, detectLocation } = useAlerts();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [sheetFrac, setSheetFrac] = useState(SNAP_HOME);
@@ -255,7 +257,7 @@ export function HomeScreen() {
   } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/transit/stops/nearby?lat=${USER_LOCATION.lat}&lon=${USER_LOCATION.lon}&mode=all&radius=7000`)
+    fetch(`/api/transit/stops/nearby?lat=${area.lat}&lon=${area.lon}&mode=all&radius=7000`)
       .then((r) => r.json())
       .then((d) => {
         if (!cancelled && d.ok) setNearby(d);
@@ -264,7 +266,7 @@ export function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [area.lat, area.lon]);
 
   // promo carousel
   const [promoIdx, setPromoIdx] = useState(0);
@@ -410,8 +412,9 @@ export function HomeScreen() {
       <button
         aria-label="Locate me"
         onClick={() => {
+          detectLocation();
           window.dispatchEvent(new Event("chennai-one:locate"));
-          reportEvent("locate_me", { area: USER_AREA });
+          reportEvent("locate_me", { area: area.label });
         }}
         className="absolute right-4 z-30 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white text-[#1A2B49] shadow-lg shadow-black/20 transition active:scale-90"
         style={{

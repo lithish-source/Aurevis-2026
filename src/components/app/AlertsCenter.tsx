@@ -14,7 +14,8 @@ import { create } from "zustand";
 import { cn } from "@/lib/utils";
 import { USER_LOCATION, USER_AREA } from "@/lib/transit-data";
 import { useApp } from "@/lib/app-store";
-import { ALERT_EVENT_META, ALERT_SEV_COLOR, type CitizenAlert } from "@/lib/alerts";
+import { ALERT_EVENT_META, ALERT_SEV_COLOR, distanceKm, type CitizenAlert } from "@/lib/alerts";
+import { GAZETTEER } from "@/lib/social/gazetteer";
 
 // ── tiny store shared by toasts / bell / banner ─────────────────────────────
 
@@ -23,11 +24,23 @@ type AlertsState = {
   unread: number;
   seen: Set<string>; // ids already toasted (survives list refreshes)
   area: { label: string; lat: number; lon: number };
+  locating: boolean;
+  locationSource: "default" | "gps" | "manual";
   setArea: (a: { label: string; lat: number; lon: number }) => void;
+  detectLocation: () => void;
   markSeen: (id: string) => void;
   markAllRead: () => Promise<void>;
   refresh: () => Promise<void>;
 };
+
+function resolvePlaceName(lat: number, lon: number): string {
+  let best: { name: string; km: number } | null = null;
+  for (const g of GAZETTEER) {
+    const km = distanceKm({ lat, lon }, g);
+    if (!best || km < best.km) best = { name: g.name, km };
+  }
+  return best && best.km <= 15 ? best.name : "Current Location";
+}
 
 /** selectable demo areas — the "user near X" used for geo-targeting */
 export const DEMO_AREAS = [
@@ -63,9 +76,31 @@ export const useAlerts = create<AlertsState>((set, get) => ({
   unread: 0,
   seen: loadSeen(),
   area: { label: USER_AREA, ...USER_LOCATION },
+  locating: false,
+  locationSource: "default",
   setArea: (area) => {
-    set({ area });
+    set({ area, locationSource: "manual", locating: false });
     void get().refresh();
+  },
+  detectLocation: () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    set({ locating: true });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const label = resolvePlaceName(latitude, longitude);
+        set({
+          area: { label, lat: latitude, lon: longitude },
+          locating: false,
+          locationSource: "gps",
+        });
+        void get().refresh();
+      },
+      () => {
+        set({ locating: false });
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+    );
   },
   markSeen: (id) => {
     const next = new Set(get().seen).add(id);
@@ -149,9 +184,13 @@ function AlertToast({ alert, onClose, onOpen }: { alert: CitizenAlert; onClose: 
 // ── the polling center (mount once inside the phone) ────────────────────────
 
 export function IncidentNotificationCenter() {
-  const { alerts, unread, seen, markSeen, refresh, area } = useAlerts();
+  const { alerts, unread, seen, markSeen, refresh, area, detectLocation } = useAlerts();
   const { openOverlay, overlay } = useApp();
   const [toasts, setToasts] = useState<CitizenAlert[]>([]);
+
+  useEffect(() => {
+    detectLocation();
+  }, [detectLocation]);
 
   useEffect(() => {
     void refresh();

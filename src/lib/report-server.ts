@@ -47,6 +47,7 @@ const CAMEL_TO_SNAKE: Record<string, string> = {
   openedAt: "opened_at",
   timeScale: "time_scale",
   externalId: "external_id",
+  table: "table_name",
 };
 
 function toSupabaseRow(row: Record<string, unknown>): Record<string, unknown> {

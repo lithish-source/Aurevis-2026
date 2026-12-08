@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useApp } from "@/lib/app-store";
 import { OverlayShell } from "@/components/app/OverlayShell";
-import { EXPLORE_PLACES, EMERGENCY_NUMBERS, TRUSTED_CONTACTS, USER_LOCATION } from "@/lib/transit-data";
+import { EXPLORE_PLACES, EMERGENCY_NUMBERS, TRUSTED_CONTACTS } from "@/lib/transit-data";
+import { useAlerts } from "@/components/app/AlertsCenter";
 import { PLACE_ART, QrPattern } from "@/components/app/Art";
 import { reportSos, reportTicket } from "@/lib/reporting";
 import { cn } from "@/lib/utils";
@@ -227,6 +228,7 @@ export function QrScanOverlay() {
 
 export function SafetyOverlay() {
   const { closeOverlay } = useApp();
+  const { area } = useAlerts();
   const [sosActive, setSosActive] = useState(false);
   const [shareLive, setShareLive] = useState(true);
   const [autoCall, setAutoCall] = useState(false);
@@ -240,7 +242,7 @@ export function SafetyOverlay() {
             onClick={() => {
               setSosActive((s) => {
                 const next = !s;
-                reportSos(next ? "sos_pressed" : "sos_cancelled", USER_LOCATION.lat, USER_LOCATION.lon);
+                reportSos(next ? "sos_pressed" : "sos_cancelled", area.lat, area.lon);
                 return next;
               });
             }}

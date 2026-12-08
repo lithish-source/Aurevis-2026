@@ -252,7 +252,7 @@ export function NotificationsOverlay() {
               }}
               className="cursor-pointer appearance-none rounded-md bg-transparent py-0.5 font-bold text-[#1A2B49] focus:outline-none"
             >
-              {!DEMO_AREAS.some((d) => d.label === area.label) && <option value="">{area.label}</option>}
+              {!DEMO_AREAS.some((d) => d.label === area.label) && <option value={area.label}>{area.label} (GPS)</option>}
               {DEMO_AREAS.map((a) => (
                 <option key={a.label} value={a.label}>
                   {a.label}

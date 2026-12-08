@@ -212,7 +212,9 @@ async function getTransformers() {
   if (!s.transformers) {
     s.transformers = await import("@huggingface/transformers");
     const env = s.transformers.env;
-    env.cacheDir = process.env.HF_CACHE_DIR ?? `${process.cwd()}/.models`;
+    env.cacheDir =
+      process.env.HF_CACHE_DIR ??
+      (process.env.VERCEL ? "/tmp/.models" : `${process.cwd()}/.models`);
     env.allowLocalModels = false; // first run fetches from the HF hub, then disk-cached
   }
   return s.transformers;

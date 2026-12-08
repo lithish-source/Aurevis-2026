@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import { CircleMarker, MapContainer, Marker, Polyline, Tooltip, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { cn } from "@/lib/utils";
-import { USER_LOCATION } from "@/lib/transit-data";
+import { useAlerts } from "@/components/app/AlertsCenter";
 import { etaBubbleIcon, userDotIcon, vehicleIcon } from "@/components/app/map-icons";
 import { SmartTileLayer } from "@/components/app/SmartTileLayer";
 
@@ -74,6 +74,7 @@ export function LeafletRouteMap({
   onDetails?: () => void;
   detailsButton?: boolean;
 }) {
+  const { area } = useAlerts();
   const points = useMemo(() => stops.map((s) => [s.lat, s.lon] as [number, number]), [stops]);
   const vehiclePos = useMemo(() => pointAt(points, progress), [points, progress]);
 
@@ -122,7 +123,7 @@ export function LeafletRouteMap({
         )}
 
         {/* user location dot */}
-        {showUserPin && <Marker position={[USER_LOCATION.lat, USER_LOCATION.lon]} icon={userDotIcon()} />}
+        {showUserPin && <Marker position={[area.lat, area.lon]} icon={userDotIcon()} />}
 
         {/* moving vehicle */}
         <Marker position={vehiclePos} icon={vehicleIcon(vehicle)} zIndexOffset={1000} />

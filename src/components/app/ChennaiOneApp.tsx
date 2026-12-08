@@ -36,9 +36,12 @@ function StatusClock() {
         minute: "2-digit",
         hour12: false,
       });
-    setTime(fmt());
+    const init = setTimeout(() => setTime(fmt()), 0);
     const t = setInterval(() => setTime(fmt()), 30_000);
-    return () => clearInterval(t);
+    return () => {
+      clearTimeout(init);
+      clearInterval(t);
+    };
   }, []);
   return (
     <span className="flex items-center gap-1 text-[11px] font-semibold">
