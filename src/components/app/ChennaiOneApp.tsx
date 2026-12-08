@@ -179,9 +179,9 @@ export function ChennaiOneApp() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-slate-200 via-slate-100 to-rose-100 p-4 sm:p-8">
-      {/* portal nav */}
-      <div className="mb-4 flex items-center gap-3">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#F1F0F4] md:bg-gradient-to-br md:from-slate-200 md:via-slate-100 md:to-rose-100 md:p-8">
+      {/* portal nav — desktop only */}
+      <div className="mb-4 hidden items-center gap-3 md:flex">
         <Link
           href="/"
           className="flex items-center gap-1.5 rounded-full border border-slate-300/60 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-slate-500 shadow-sm backdrop-blur transition hover:bg-white hover:text-slate-700"
@@ -202,9 +202,9 @@ export function ChennaiOneApp() {
           </svg>
         </Link>
       </div>
-      {/* phone frame */}
-      <div className="relative w-full max-w-[400px]">
-        <div className="relative h-[844px] max-h-[calc(100vh-4rem)] overflow-hidden rounded-[44px] border-[10px] border-[#1B1F26] bg-[#F1F0F4] shadow-2xl shadow-slate-900/30">
+      {/* full-screen on mobile / APK, phone frame on desktop */}
+      <div className="relative h-[100dvh] w-full md:h-auto md:max-w-[400px]">
+        <div className="relative h-full overflow-hidden bg-[#F1F0F4] md:h-[844px] md:max-h-[calc(100vh-4rem)] md:rounded-[44px] md:border-[10px] md:border-[#1B1F26] md:shadow-2xl md:shadow-slate-900/30">
           {/* screen */}
           <div className="relative flex h-full flex-col">
             <main className="relative flex-1 overflow-hidden">
@@ -212,15 +212,17 @@ export function ChennaiOneApp() {
               <OverlayRouter />
               <IncidentNotificationCenter />
             </main>
-            <StatusBar />
+            <div className="hidden md:block">
+              <StatusBar />
+            </div>
             <BottomNav />
             {splash !== "off" && <Splash leaving={splash === "leaving"} />}
           </div>
         </div>
-        {/* frame buttons */}
-        <span className="absolute -left-[13px] top-28 h-16 w-[3px] rounded-l bg-[#1B1F26]" aria-hidden />
-        <span className="absolute -left-[13px] top-48 h-16 w-[3px] rounded-l bg-[#1B1F26]" aria-hidden />
-        <span className="absolute -right-[13px] top-36 h-24 w-[3px] rounded-r bg-[#1B1F26]" aria-hidden />
+        {/* frame buttons — desktop only */}
+        <span className="hidden md:block absolute -left-[13px] top-28 h-16 w-[3px] rounded-l bg-[#1B1F26]" aria-hidden />
+        <span className="hidden md:block absolute -left-[13px] top-48 h-16 w-[3px] rounded-l bg-[#1B1F26]" aria-hidden />
+        <span className="hidden md:block absolute -right-[13px] top-36 h-24 w-[3px] rounded-r bg-[#1B1F26]" aria-hidden />
       </div>
     </div>
   );
