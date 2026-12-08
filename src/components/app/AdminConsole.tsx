@@ -389,6 +389,11 @@ function StatCard({ label, value, sub, tone }: { label: string; value: string | 
 // ── the console ──────────────────────────────────────────────────────────────
 
 export function AdminConsole() {
+  const [authState, setAuthState] = useState<"checking" | "locked" | "ok">("checking");
+  const [passcode, setPasscode] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+
   const [reports, setReports] = useState<IncidentReport[]>([]);
   const [counts, setCounts] = useState({ open: 0, resolved: 0, total: 0, notifications: 0, posts: 0, flagged: 0 });
   const [filter, setFilter] = useState<"open" | "flagged" | "resolved" | "all">("open");
@@ -407,6 +412,42 @@ export function AdminConsole() {
   const knownIds = useRef<Set<string>>(new Set());
   const firstLoad = useRef(true);
   const [clock, setClock] = useState("");
+
+  useEffect(() => {
+    fetch("/api/admin/auth", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { authenticated?: boolean }) => setAuthState(d.authenticated ? "ok" : "locked"))
+      .catch(() => setAuthState("locked"));
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ passcode }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (res.ok && data.ok) {
+        setPasscode("");
+        setAuthState("ok");
+      } else {
+        setAuthError(data.error || "Invalid passcode");
+      }
+    } catch {
+      setAuthError("Network error");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/admin/auth", { method: "DELETE" }).catch(() => undefined);
+    setAuthState("locked");
+  };
 
   // live clock
   useEffect(() => {
@@ -522,6 +563,7 @@ export function AdminConsole() {
   };
 
   useEffect(() => {
+    if (authState !== "ok") return;
     const t = setTimeout(() => {
       void fetchReports();
       void fetchReplay();
@@ -536,7 +578,7 @@ export function AdminConsole() {
       clearInterval(t2);
       clearInterval(t3);
     };
-  }, [fetchReports, fetchReplay, fetchRedditStatus]);
+  }, [authState, fetchReports, fetchReplay, fetchRedditStatus]);
 
   const startReplay = async () => {
     setBusy("replay");
@@ -632,6 +674,52 @@ export function AdminConsole() {
   const sc = SCENARIOS.find((s) => s.id === scenario) ?? SCENARIOS[0];
   const replayPct = replay.total ? Math.round(((replay.sent ?? 0) / replay.total) * 100) : 0;
 
+  if (authState !== "ok") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(120%_120%_at_20%_0%,#101a33_0%,#0B0F19_55%,#070A12_100%)] px-4 text-slate-100">
+        <div className="w-full max-w-sm rounded-3xl border border-slate-700/60 bg-[#111827]/85 p-6 shadow-2xl backdrop-blur">
+          <div className="flex flex-col items-center text-center">
+            <TriangleLogo className="h-14 w-14 drop-shadow-lg" />
+            <h1 className="mt-4 text-[18px] font-extrabold tracking-tight text-white">CUMTA Operations Command</h1>
+            <p className="mt-1 text-[11.5px] font-medium text-slate-400">
+              {authState === "checking" ? "Verifying session…" : "Enter duty-officer passcode to access incident controls"}
+            </p>
+          </div>
+
+          {authState === "locked" && (
+            <form onSubmit={handleLogin} className="mt-5 space-y-3">
+              <div>
+                <label htmlFor="admin-passcode" className="sr-only">Duty-officer passcode</label>
+                <input
+                  id="admin-passcode"
+                  type="password"
+                  value={passcode}
+                  onChange={(e) => setPasscode(e.target.value)}
+                  placeholder="Duty-officer passcode"
+                  autoFocus
+                  required
+                  className="w-full rounded-xl border border-slate-600/70 bg-slate-900/90 px-3.5 py-2.5 text-[13px] text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              {authError && <p className="text-center text-[11.5px] font-semibold text-rose-400">{authError}</p>}
+              <button
+                type="submit"
+                disabled={authBusy || !passcode}
+                className="w-full rounded-xl bg-gradient-to-r from-[#1A56DB] to-[#4F46E5] py-2.5 text-[12.5px] font-extrabold text-white shadow-lg transition hover:brightness-110 disabled:opacity-50"
+              >
+                {authBusy ? "Unlocking…" : "Unlock Command Console"}
+              </button>
+              <div className="flex items-center justify-between pt-2 text-[11px] font-semibold text-slate-500">
+                <Link href="/" className="hover:text-slate-300">← Portal</Link>
+                <Link href="/app" className="hover:text-slate-300">📱 Citizen App</Link>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-[radial-gradient(120%_120%_at_20%_0%,#101a33_0%,#0B0F19_55%,#070A12_100%)] text-slate-100">
       {/* ── command header ── */}
@@ -691,6 +779,13 @@ export function AdminConsole() {
               {replay.running ? `Stream live · ${replay.sent}/${replay.total}` : "Stream idle"}
             </span>
             <span className="hidden rounded-xl border border-slate-700/60 bg-slate-800/40 px-3 py-1.5 font-mono text-[12px] font-bold tabular-nums text-slate-300 sm:block">{clock}</span>
+            <button
+              onClick={() => void handleLogout()}
+              title="Lock console"
+              className="rounded-full border border-slate-700 bg-slate-800/60 px-3 py-1.5 text-[10.5px] font-bold text-slate-400 transition hover:border-rose-500/50 hover:text-rose-300"
+            >
+              🔒 Lock
+            </button>
           </div>
         </div>
       </header>

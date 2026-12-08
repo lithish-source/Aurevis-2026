@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveReport } from "@/lib/social/reports";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -7,6 +8,9 @@ export const dynamic = "force-dynamic";
 // Body: { id: string, note?: string, admin?: string }
 // Side effect: pushes an "all clear" notification to users near the incident.
 export async function POST(req: Request) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
   let body: { id?: string; note?: string; admin?: string } = {};
   try {
     body = await req.json();

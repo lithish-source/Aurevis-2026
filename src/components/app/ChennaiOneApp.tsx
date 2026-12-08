@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Capacitor } from "@capacitor/core";
 import { useApp } from "@/lib/app-store";
 import { BottomNav } from "@/components/app/BottomNav";
 import { HomeScreen } from "@/components/app/screens/HomeScreen";
@@ -165,10 +166,27 @@ function OverlayRouter() {
   }
 }
 
-/** The Chennai One mobile app rendered inside a phone frame. */
+/** The Chennai One mobile app — full-screen on phones, tablets & Capacitor APK; phone frame on desktop browsers. */
 export function ChennaiOneApp() {
   // boot splash — triangle logo intro, fades out after ~1.5s
   const [splash, setSplash] = useState<"on" | "leaving" | "off">("on");
+  const [isNativeOrTouch, setIsNativeOrTouch] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return Capacitor.isNativePlatform();
+  });
+
+  useEffect(() => {
+    const check = () => {
+      const native = Capacitor.isNativePlatform();
+      const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+      const narrow = window.innerWidth < 768;
+      setIsNativeOrTouch(native || coarse || narrow);
+    };
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
   useEffect(() => {
     const t1 = setTimeout(() => setSplash("leaving"), 1500);
     const t2 = setTimeout(() => setSplash("off"), 2000);
@@ -178,10 +196,26 @@ export function ChennaiOneApp() {
     };
   }, []);
 
+  if (isNativeOrTouch) {
+    return (
+      <div className="relative h-[100dvh] w-full overflow-hidden bg-[#F1F0F4]">
+        <div className="relative flex h-full flex-col">
+          <main className="relative flex-1 overflow-hidden">
+            <ScreenRouter />
+            <OverlayRouter />
+            <IncidentNotificationCenter />
+          </main>
+          <BottomNav />
+          {splash !== "off" && <Splash leaving={splash === "leaving"} />}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#F1F0F4] md:bg-gradient-to-br md:from-slate-200 md:via-slate-100 md:to-rose-100 md:p-8">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-gradient-to-br from-slate-200 via-slate-100 to-rose-100 p-8">
       {/* portal nav — desktop only */}
-      <div className="mb-4 hidden items-center gap-3 md:flex">
+      <div className="mb-4 flex items-center gap-3">
         <Link
           href="/"
           className="flex items-center gap-1.5 rounded-full border border-slate-300/60 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-slate-500 shadow-sm backdrop-blur transition hover:bg-white hover:text-slate-700"

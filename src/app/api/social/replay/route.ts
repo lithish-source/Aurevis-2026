@@ -3,6 +3,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 import { db } from "@/lib/db";
 import { ingestPosts, type RawSocialPost } from "@/lib/social/ingest";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,9 @@ async function loadCorpus(scenario: string): Promise<Array<RawSocialPost & { tOf
 }
 
 export async function POST(req: Request) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
   if (g.__chennaiOneReplay?.running) {
     return NextResponse.json({ ok: false, error: "a replay is already running" }, { status: 409 });
   }
@@ -138,6 +142,9 @@ export async function GET() {
 }
 
 export async function DELETE() {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
   const s = g.__chennaiOneReplay;
   if (s) {
     s.cancelled = true;
