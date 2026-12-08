@@ -81,6 +81,28 @@ export const SAMPLE_METRO_JOURNEY: JourneySummary = {
   ],
 };
 
+/** Compute upcoming metro departures from the current time (Chennai Metro 04:53–23:10). */
+export function getUpcomingMetroTrains(now: Date = new Date(), count = 4): { time: string; code: string }[] {
+  const minsNow = now.getHours() * 60 + now.getMinutes();
+  const firstMin = 4 * 60 + 53; // 04:53
+  const lastMin = 23 * 60 + 10; // 23:10
+  const isPeak = (minsNow >= 8 * 60 && minsNow <= 11 * 60) || (minsNow >= 17 * 60 && minsNow <= 20 * 60);
+  const headway = isPeak ? 4 : 6;
+
+  // Next departure 2–5 minutes from now, or first train if outside service hours
+  let startMin = minsNow < firstMin || minsNow > lastMin ? firstMin : minsNow + 2;
+  const out: { time: string; code: string }[] = [];
+  for (let i = 0; i < count; i++) {
+    const m = startMin + i * headway;
+    if (m > lastMin && minsNow <= lastMin) break;
+    const wrapped = m % (24 * 60);
+    const hh = String(Math.floor(wrapped / 60)).padStart(2, "0");
+    const mm = String(wrapped % 60).padStart(2, "0");
+    out.push({ time: `${hh}:${mm}`, code: "P2" });
+  }
+  return out.length > 0 ? out : SAMPLE_METRO_JOURNEY.trains.slice(0, count);
+}
+
 export const METRO_ROUTE_INFO: string[] = [
   "Meenambakkam",
   "Nanganallur Road",

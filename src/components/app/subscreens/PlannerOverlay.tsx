@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/lib/app-store";
 import { OverlayShell } from "@/components/app/OverlayShell";
 import {
+  getUpcomingMetroTrains,
   METRO_LINE_1,
   METRO_LINE_2,
   METRO_ROUTE_INFO,
@@ -58,6 +59,14 @@ export function PlannerOverlay() {
   const [date, setDate] = useState("Today");
   const [time, setTime] = useState("Now");
   const [routeOpen, setRouteOpen] = useState(true);
+  const [upcomingTrains, setUpcomingTrains] = useState(() => getUpcomingMetroTrains());
+
+  useEffect(() => {
+    const update = () => setUpcomingTrains(getUpcomingMetroTrains());
+    update();
+    const t = setInterval(update, 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   const modeLabel = plannerMode === "metro" ? "Metro" : plannerMode === "train" ? "Train" : plannerMode === "search" ? "All modes" : "Bus";
   const stopWord = plannerMode === "bus" ? "Stops" : plannerMode === "train" ? "Stations" : "Stations";
@@ -232,9 +241,9 @@ export function PlannerOverlay() {
           {/* departure chips */}
           <div className="relative px-4 py-5">
             <div className="flex justify-between">
-              {SAMPLE_METRO_JOURNEY.trains.map((t, i) => (
-                <div key={t.time} className="flex flex-col items-center gap-1.5">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B4FA0] text-[13px] font-bold text-white shadow-sm">
+              {upcomingTrains.map((t, i) => (
+                <div key={`${t.time}-${i}`} className="flex flex-col items-center gap-1.5">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B4FA0] text-[13px] font-bold text-white shadow-sm" suppressHydrationWarning>
                     {t.time}
                   </span>
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">{t.code}</span>

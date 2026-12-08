@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useApp } from "@/lib/app-store";
-import { LIVE_BUSES, BUS_ALERTS, BUS_ROUTE_578_GEO, METRO_ROUTE_INFO, SAMPLE_METRO_JOURNEY, type LiveBus } from "@/lib/transit-data";
+import { getUpcomingMetroTrains, LIVE_BUSES, BUS_ALERTS, BUS_ROUTE_578_GEO, METRO_ROUTE_INFO, SAMPLE_METRO_JOURNEY, type LiveBus } from "@/lib/transit-data";
 import { RouteMapLeaflet } from "@/components/app/maps";
 import { CityPulseScreen } from "@/components/app/screens/CityPulseScreen";
 import { cn } from "@/lib/utils";
@@ -392,8 +392,8 @@ export function LiveScreen() {
               </div>
               {/* following trains */}
               <div className="mt-4 flex gap-2 border-t border-white/10 pt-3">
-                {SAMPLE_METRO_JOURNEY.trains.slice(1).map((t) => (
-                  <span key={t.code + t.time} className="flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-sky-200/80">
+                {getUpcomingMetroTrains().slice(1).map((t, i) => (
+                  <span key={`${t.code}-${t.time}-${i}`} className="flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-sky-200/80" suppressHydrationWarning>
                     <svg viewBox="0 0 24 24" className="h-3 w-3 text-sky-400" fill="currentColor" aria-hidden>
                       <path d="M8 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3l1 3h-2l-1-3h-4l-1 3H7l1-3a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" />
                     </svg>
