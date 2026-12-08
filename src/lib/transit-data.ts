@@ -392,8 +392,56 @@ export const MAP_BUS_STOPS: MapPin[] = [
   { name: "Porur Junction", lat: 13.0356, lon: 80.156 },
   { name: "Kattupakkam", lat: 13.0628, lon: 80.1438 },
   { name: "Maduravoyal", lat: 13.0716, lon: 80.1718 },
-  { name: "Koyambedu CMBT", lat: 13.0674, lon: 80.1945 },
+  { name: "Koyambedu CMBT", lat: 13.0674, lon: 80.1945, active: true },
+  { name: "T Nagar Bus Terminus", lat: 13.0418, lon: 80.2341, active: true },
+  { name: "Guindy Industrial Estate", lat: 13.0067, lon: 80.2206, active: true },
+  { name: "Vadapalani Bus Depot", lat: 13.0509, lon: 80.212, active: true },
+  { name: "Adyar Depot", lat: 13.0063, lon: 80.2574, active: true },
+  { name: "Velachery Vijayanagar", lat: 12.9756, lon: 80.2212, active: true },
+  { name: "Sholinganallur OMR", lat: 12.9016, lon: 80.2279, active: true },
+  { name: "Anna Nagar Roundtana", lat: 13.085, lon: 80.2101, active: true },
+  { name: "Broadway Bus Stand", lat: 13.0882, lon: 80.2837, active: true },
+  { name: "Tambaram Bus Stand", lat: 12.9249, lon: 80.1, active: true },
+  { name: "Chromepet", lat: 12.9516, lon: 80.1462 },
+  { name: "Poonamallee Terminus", lat: 13.0485, lon: 80.0962, active: true },
+  { name: "Thiruvanmiyur", lat: 12.983, lon: 80.2594 },
+  { name: "Mylapore Tank", lat: 13.0338, lon: 80.2687 },
+  { name: "Ambattur OT", lat: 13.1143, lon: 80.1548 },
 ];
+
+export function getNearbyRoutesForArea(
+  areaLabel: string,
+  nearbyStops: { name: string; category?: string }[] = [],
+): NearbyRouteGroup[] {
+  const cleanArea = areaLabel.replace(/\s*\(.*\)$/, "").trim() || "Chennai";
+  const upperArea = cleanArea.toUpperCase();
+  const secondaryStop =
+    nearbyStops.find((s) => s.category === "bus" && !s.name.toLowerCase().includes(cleanArea.toLowerCase()))?.name ??
+    (cleanArea.toLowerCase().includes("porur") ? "Guindy" : "CMBT Koyambedu");
+
+  const lower = cleanArea.toLowerCase();
+  if (lower.includes("ramapuram") || lower.includes("porur") || lower.includes("manapakkam")) {
+    return NEARBY_ROUTES;
+  }
+
+  return [
+    {
+      towards: upperArea,
+      routes: [
+        { code: "21G", to: "To Broadway", kind: "live", eta: "6 MIN" },
+        { code: "47A", to: `To ${cleanArea} Terminus`, kind: "live", eta: "14 MIN" },
+        { code: "570", to: "To Kelambakkam", kind: "scheduled", time: "EXP · 10 MIN" },
+      ],
+    },
+    {
+      towards: secondaryStop.toUpperCase(),
+      routes: [
+        { code: "54", to: `To ${secondaryStop}`, kind: "live", eta: "9 MIN" },
+        { code: "102", to: "To Siruseri IT Park", kind: "scheduled", time: "EXP · 18 MIN" },
+      ],
+    },
+  ];
+}
 
 export const MAP_METRO_STATIONS: MapPin[] = [
   { name: "CMBT", lat: 13.0684, lon: 80.204 },

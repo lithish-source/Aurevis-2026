@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/app-store";
 import {
   MODE_CARDS,
-  NEARBY_ROUTES,
-  NEARBY_STOP,
+  getNearbyRoutesForArea,
   type ModeCardId,
 } from "@/lib/transit-data";
 import { CityMapLeaflet } from "@/components/app/maps";
@@ -236,7 +235,7 @@ function RupeePhoneMock() {
 
 export function HomeScreen() {
   const { openOverlay, setPlannerMode, setLiveMode } = useApp();
-  const { area, detectLocation } = useAlerts();
+  const { area, locating, detectLocation } = useAlerts();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [sheetFrac, setSheetFrac] = useState(SNAP_HOME);
@@ -257,7 +256,7 @@ export function HomeScreen() {
   } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/transit/stops/nearby?lat=${area.lat}&lon=${area.lon}&mode=all&radius=7000`)
+    fetch(`/api/transit/stops/nearby?lat=${area.lat}&lon=${area.lon}&mode=all&radius=20000`)
       .then((r) => r.json())
       .then((d) => {
         if (!cancelled && d.ok) setNearby(d);
@@ -641,52 +640,65 @@ export function HomeScreen() {
           </button>
 
           {/* ── track your buses ── */}
-          <div className="mb-2 mt-3.5 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-[18px] font-semibold leading-tight text-[#1F1F1F]">Track your buses</h2>
-              <p className="mt-1 text-[12px] leading-snug text-[#6B7280]">
-                Nearby Stop:{" "}
-                <span className="font-semibold text-[#111] underline underline-offset-2">{NEARBY_STOP}</span>
-              </p>
-            </div>
-            <button
-              onClick={() => openOverlay("liveTracking")}
-              className="mt-1 shrink-0 rounded-full bg-[#1A6FE0] px-3.5 py-2 text-[11.5px] font-bold text-white shadow-[0_4px_12px_rgba(26,111,224,0.35)] transition active:scale-95"
-            >
-              Show all ›
-            </button>
-          </div>
+          {(() => {
+            const nearestBus = nearby?.stops?.find((s) => s.category === "bus") ?? nearby?.stops?.[0];
+            const nearbyStopText = locating
+              ? "Detecting nearest stop…"
+              : nearestBus
+                ? `${nearestBus.name} (${(nearestBus.distanceM / 1000).toFixed(1)} km)`
+                : `${area.label} Bus Stop`;
+            const dynamicRoutes = getNearbyRoutesForArea(area.label, nearby?.stops ?? []);
+            return (
+              <>
+                <div className="mb-2 mt-3.5 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-[18px] font-semibold leading-tight text-[#1F1F1F]">Track your buses</h2>
+                    <p className="mt-1 text-[12px] leading-snug text-[#6B7280]">
+                      Nearby Stop:{" "}
+                      <span className="font-semibold text-[#111] underline underline-offset-2">{nearbyStopText}</span>
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => openOverlay("liveTracking")}
+                    className="mt-1 shrink-0 rounded-full bg-[#1A6FE0] px-3.5 py-2 text-[11.5px] font-bold text-white shadow-[0_4px_12px_rgba(26,111,224,0.35)] transition active:scale-95"
+                  >
+                    Show all ›
+                  </button>
+                </div>
 
-          <div className="flex flex-col gap-3">
-            {NEARBY_ROUTES.map((group) => (
-              <div key={group.towards} className="rounded-[24px] bg-white p-4 shadow-[0_3px_14px_rgba(17,17,17,0.06)]">
-                <p className="text-[10.5px] font-bold tracking-[0.12em] text-[#8E8E93]">TOWARDS {group.towards}</p>
-                <div className="mt-0.5 divide-y divide-slate-100">
-                  {group.routes.map((r) => (
-                    <button
-                      key={r.code}
-                      onClick={() => openOverlay("busDetail")}
-                      className="flex w-full items-center gap-3 py-2 text-left transition active:opacity-70"
-                    >
-                      <span className="rounded-[10px] bg-[#F5E9C8] px-2.5 py-1.5 text-[13px] font-extrabold text-[#3D2E10]">{r.code}</span>
-                      <span className="min-w-0 flex-1 text-[13px] font-semibold text-[#111]">{r.to}</span>
-                      {r.kind === "live" ? (
-                        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#EAF7EE] px-2 py-1.5">
-                          <span className="relative flex h-2 w-2">
-                            <span className="absolute h-full w-full animate-ping rounded-full bg-[#1A6FE0]/60" />
-                            <span className="relative h-2 w-2 rounded-full bg-[#1A6FE0]" />
-                          </span>
-                          <span className="text-[10.5px] font-extrabold tracking-wide text-[#1F9D4D]">{r.eta}</span>
-                        </span>
-                      ) : (
-                        <span className="shrink-0 rounded-full bg-[#F1F0F4] px-2 py-1.5 text-[10px] font-bold text-[#6B7280]">{r.time}</span>
-                      )}
-                    </button>
+                <div className="flex flex-col gap-3">
+                  {dynamicRoutes.map((group) => (
+                    <div key={group.towards} className="rounded-[24px] bg-white p-4 shadow-[0_3px_14px_rgba(17,17,17,0.06)]">
+                      <p className="text-[10.5px] font-bold tracking-[0.12em] text-[#8E8E93]">TOWARDS {group.towards}</p>
+                      <div className="mt-0.5 divide-y divide-slate-100">
+                        {group.routes.map((r) => (
+                          <button
+                            key={r.code}
+                            onClick={() => openOverlay("busDetail")}
+                            className="flex w-full items-center gap-3 py-2 text-left transition active:opacity-70"
+                          >
+                            <span className="rounded-[10px] bg-[#F5E9C8] px-2.5 py-1.5 text-[13px] font-extrabold text-[#3D2E10]">{r.code}</span>
+                            <span className="min-w-0 flex-1 text-[13px] font-semibold text-[#111]">{r.to}</span>
+                            {r.kind === "live" ? (
+                              <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#EAF7EE] px-2 py-1.5">
+                                <span className="relative flex h-2 w-2">
+                                  <span className="absolute h-full w-full animate-ping rounded-full bg-[#1A6FE0]/60" />
+                                  <span className="relative h-2 w-2 rounded-full bg-[#1A6FE0]" />
+                                </span>
+                                <span className="text-[10.5px] font-extrabold tracking-wide text-[#1F9D4D]">{r.eta}</span>
+                              </span>
+                            ) : (
+                              <span className="shrink-0 rounded-full bg-[#F1F0F4] px-2 py-1.5 text-[10px] font-bold text-[#6B7280]">{r.time}</span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
-              </div>
-            ))}
-          </div>
+              </>
+            );
+          })()}
         </div>
       </div>
     </div>
