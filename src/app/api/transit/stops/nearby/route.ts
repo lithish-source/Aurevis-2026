@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { MAP_BUS_STOPS, MAP_METRO_STATIONS, MAP_RAILWAY_STATIONS, USER_LOCATION } from "@/lib/transit-data";
+import { ALL_MTC_BUS_STOPS, MAP_METRO_STATIONS, MAP_RAILWAY_STATIONS, USER_LOCATION } from "@/lib/transit-data";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +32,12 @@ export async function GET(req: Request) {
   }
 
   const pools: { category: WithDistance["category"]; stops: Stop[] }[] = [];
-  if (mode === "all" || mode === "bus") pools.push({ category: "bus", stops: MAP_BUS_STOPS });
+  if (mode === "all" || mode === "bus") {
+    pools.push({
+      category: "bus",
+      stops: ALL_MTC_BUS_STOPS.map((s) => ({ name: s.name, lat: s.lat, lon: s.lon, active: s.routes.length >= 4 })),
+    });
+  }
   if (mode === "all" || mode === "metro") pools.push({ category: "metro", stops: MAP_METRO_STATIONS });
   if (mode === "all" || mode === "rail" || mode === "railway" || mode === "train")
     pools.push({ category: "railway", stops: MAP_RAILWAY_STATIONS });

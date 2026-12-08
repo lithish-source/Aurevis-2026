@@ -6,13 +6,18 @@ import { useAlerts } from "@/components/app/AlertsCenter";
 import { distanceKm } from "@/lib/alerts";
 import { OverlayShell } from "@/components/app/OverlayShell";
 import {
+  ALL_MTC_BUS_STOPS,
+  calcBusFare,
+  calcTrainFare,
   findMetroRoute,
+  findSuburbanRoute,
   getUpcomingMetroTrains,
   MAP_METRO_STATIONS,
   METRO_LINE_1,
   METRO_LINE_2,
   METRO_LINE_4,
   SAMPLE_METRO_JOURNEY,
+  SUBURBAN_STATIONS,
 } from "@/lib/transit-data";
 import { cn } from "@/lib/utils";
 
@@ -56,23 +61,55 @@ function StatCell({
 export function PlannerOverlay() {
   const { closeOverlay, plannerMode } = useApp();
   const { area } = useAlerts();
-  const allStations = useMemo(() => [...METRO_LINE_4, ...METRO_LINE_1, ...METRO_LINE_2], []);
+  const allStops = useMemo(() => {
+    if (plannerMode === "train") {
+      return SUBURBAN_STATIONS.map((s) => ({
+        name: s.name,
+        line: s.line.split(" (")[0],
+        lat: s.lat,
+        lon: s.lon,
+      }));
+    }
+    if (plannerMode === "bus") {
+      return ALL_MTC_BUS_STOPS.map((s) => ({
+        name: s.name,
+        line: s.routes.slice(0, 2).join(", ") || "MTC",
+        lat: s.lat,
+        lon: s.lon,
+      }));
+    }
+    return [...METRO_LINE_4, ...METRO_LINE_1, ...METRO_LINE_2].map((s) => {
+      const pin = MAP_METRO_STATIONS.find((p) => p.name === s.name);
+      return { name: s.name, line: s.line, lat: pin?.lat ?? 13.06, lon: pin?.lon ?? 80.24 };
+    });
+  }, [plannerMode]);
 
-  const nearestMetro = useMemo(() => {
-    let best = MAP_METRO_STATIONS[0];
+  const nearestStop = useMemo(() => {
+    const pool =
+      plannerMode === "train"
+        ? SUBURBAN_STATIONS
+        : plannerMode === "bus"
+          ? ALL_MTC_BUS_STOPS
+          : MAP_METRO_STATIONS;
+    let best = pool[0];
     let minD = Infinity;
-    for (const s of MAP_METRO_STATIONS) {
+    for (const s of pool) {
       const d = distanceKm({ lat: area.lat, lon: area.lon }, s);
       if (d < minD) {
         minD = d;
         best = s;
       }
     }
-    return best.name;
-  }, [area.lat, area.lon]);
+    return best?.name ?? "";
+  }, [area.lat, area.lon, plannerMode]);
 
   const [manualFrom, setManualFrom] = useState<string | null>(null);
-  const from = manualFrom ?? nearestMetro;
+  useEffect(() => {
+    setManualFrom(null);
+    setTo("");
+    setStationQuery("");
+  }, [plannerMode]);
+  const from = manualFrom ?? nearestStop;
   const [to, setTo] = useState("");
   const [showFromList, setShowFromList] = useState(false);
   const [showToList, setShowToList] = useState(false);
@@ -94,17 +131,54 @@ export function PlannerOverlay() {
 
   const suggestions = useMemo(() => {
     const q = stationQuery.trim().toLowerCase();
-    return allStations.filter((s) => {
-      if (s.name === (showFromList ? to : from)) return false;
-      if (!q) return true;
-      return s.name.toLowerCase().includes(q) || s.line.toLowerCase().includes(q);
-    });
-  }, [allStations, stationQuery, showFromList, to, from]);
+    return allStops
+      .filter((s) => {
+        if (s.name === (showFromList ? to : from)) return false;
+        if (!q) return true;
+        return s.name.toLowerCase().includes(q) || s.line.toLowerCase().includes(q);
+      })
+      .slice(0, 60);
+  }, [allStops, stationQuery, showFromList, to, from]);
 
-  const routeStations = useMemo(() => findMetroRoute(from, to), [from, to]);
+  const routeStations = useMemo(() => {
+    if (!to) return [];
+    if (plannerMode === "train") {
+      return findSuburbanRoute(from, to).stations.map((s) => ({
+        name: s.name,
+        line: s.line.split(" (")[0],
+        isInterchange: Boolean(s.interchange),
+      }));
+    }
+    if (plannerMode === "bus") {
+      const fromObj = ALL_MTC_BUS_STOPS.find((s) => s.name === from);
+      const toObj = ALL_MTC_BUS_STOPS.find((s) => s.name === to);
+      const shared = fromObj?.routes.find((r) => toObj?.routes.includes(r));
+      const badge = shared ? `Bus ${shared}` : fromObj?.routes[0] ? `Bus ${fromObj.routes[0]}` : "MTC Bus";
+      return [
+        { name: from, line: badge, isInterchange: false },
+        { name: to, line: badge, isInterchange: false },
+      ];
+    }
+    return findMetroRoute(from, to);
+  }, [from, to, plannerMode]);
 
   const journeyStats = useMemo(() => {
     if (!to) return null;
+    if (plannerMode === "train") {
+      const { fare, km } = calcTrainFare(from, to, "Second Class (II)");
+      const stops = Math.max(2, routeStations.length);
+      const mins = Math.max(6, (stops - 1) * 3);
+      return { fare, stops, mins, km: km.toFixed(1) };
+    }
+    if (plannerMode === "bus") {
+      const p1 = ALL_MTC_BUS_STOPS.find((s) => s.name === from);
+      const p2 = ALL_MTC_BUS_STOPS.find((s) => s.name === to);
+      const km = p1 && p2 ? Math.max(1.5, distanceKm(p1, p2) * 1.2) : 8;
+      const fare = calcBusFare(from, to, "Ordinary");
+      const stops = Math.max(3, Math.round(km * 1.6));
+      const mins = Math.max(8, Math.round(km * 3.2));
+      return { fare, stops, mins, km: km.toFixed(1) };
+    }
     const p1 = MAP_METRO_STATIONS.find((s) => s.name === from);
     const p2 = MAP_METRO_STATIONS.find((s) => s.name === to);
     const km = p1 && p2 ? Math.max(1.2, distanceKm(p1, p2) * 1.18) : Math.max(1.5, routeStations.length * 1.1);
@@ -112,7 +186,7 @@ export function PlannerOverlay() {
     const mins = Math.max(4, routeStations.length > 0 ? (routeStations.length - 1) * 3 : Math.round(km * 2.1));
     const fare = km <= 2 ? 10 : km <= 5 ? 20 : km <= 12 ? 30 : km <= 21 ? 40 : 50;
     return { fare, stops, mins, km: km.toFixed(1) };
-  }, [from, to, routeStations]);
+  }, [from, to, routeStations, plannerMode]);
 
   return (
     <OverlayShell title="Travel Planner" onClose={closeOverlay}>
@@ -160,7 +234,15 @@ export function PlannerOverlay() {
                   type="text"
                   value={stationQuery}
                   onChange={(e) => setStationQuery(e.target.value)}
-                  placeholder={showFromList ? "Search boarding station…" : "Search destination station…"}
+                  placeholder={
+                    showFromList
+                      ? plannerMode === "bus"
+                        ? "Search boarding bus stop…"
+                        : "Search boarding station…"
+                      : plannerMode === "bus"
+                        ? "Search destination bus stop…"
+                        : "Search destination station…"
+                  }
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] text-slate-800 placeholder:text-slate-400 focus:border-[#3B67AF] focus:outline-none"
                 />
               </div>
@@ -184,11 +266,13 @@ export function PlannerOverlay() {
                     <span
                       className={cn(
                         "rounded-full px-2 py-0.5 text-[9.5px] font-bold",
-                        s.line === "Blue"
+                        s.line === "Blue" || s.line.includes("South")
                           ? "bg-blue-100 text-blue-700"
-                          : s.line === "Yellow"
+                          : s.line === "Yellow" || s.line.includes("West")
                             ? "bg-amber-100 text-amber-800"
-                            : "bg-emerald-100 text-emerald-700",
+                            : s.line.includes("North")
+                              ? "bg-rose-100 text-rose-700"
+                              : "bg-emerald-100 text-emerald-700",
                       )}
                     >
                       {s.line}
@@ -368,11 +452,13 @@ export function PlannerOverlay() {
                           <span
                             className={cn(
                               "rounded-full px-1.5 py-0.5 text-[8.5px] font-bold",
-                              s.line === "Blue"
+                              s.line === "Blue" || s.line.includes("South")
                                 ? "bg-blue-50 text-blue-600"
-                                : s.line === "Yellow"
+                                : s.line === "Yellow" || s.line.includes("West")
                                   ? "bg-amber-50 text-amber-700"
-                                  : "bg-emerald-50 text-emerald-600",
+                                  : s.line.includes("North")
+                                    ? "bg-rose-50 text-rose-700"
+                                    : "bg-emerald-50 text-emerald-600",
                             )}
                           >
                             {s.line}

@@ -1,0 +1,730 @@
+[
+  {
+    "code": "ABU",
+    "name": "Ambattur",
+    "lat": 13.114245,
+    "lon": 80.153109,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "ANNR",
+    "name": "Annanur",
+    "lat": 13.116517,
+    "lon": 80.127255,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "APB",
+    "name": "Anuppambattu",
+    "lat": 13.304406,
+    "lon": 80.230971,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "AJJ",
+    "name": "Arakkonam JN.",
+    "lat": 13.081652,
+    "lon": 79.669611,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "AKM",
+    "name": "Arambakam",
+    "lat": 13.533137,
+    "lon": 80.074584,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "AIPP",
+    "name": "Attipattu Pudu Nagar",
+    "lat": 13.2492,
+    "lon": 80.300049,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "AIP",
+    "name": "Attippattu",
+    "lat": 13.261438,
+    "lon": 80.289153,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "AVD",
+    "name": "Avadi",
+    "lat": 13.118147,
+    "lon": 80.101785,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "BBQ",
+    "name": "Basin Bridge JN.",
+    "lat": 13.102079,
+    "lon": 80.271368,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "CGL",
+    "name": "Chengalpattu JN.",
+    "lat": 12.69411,
+    "lon": 79.98084,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "MSB",
+    "name": "Chennai Beach JN.",
+    "lat": 13.092296,
+    "lon": 80.291893,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "MAS",
+    "name": "Chennai Central Suburban",
+    "lat": 13.083037,
+    "lon": 80.27479,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "MSC",
+    "name": "Chennai Chetpat",
+    "lat": 13.074417,
+    "lon": 80.243648,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "MS",
+    "name": "Chennai Egmore",
+    "lat": 13.078252,
+    "lon": 80.261033,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "MSF",
+    "name": "Chennai Fort",
+    "lat": 13.082692,
+    "lon": 80.282178,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "MPK",
+    "name": "Chennai Park",
+    "lat": 13.080734,
+    "lon": 80.27289,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "MPKT",
+    "name": "Chennai Park Town",
+    "lat": 13.079588,
+    "lon": 80.277502,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "MCPK",
+    "name": "Chepauk",
+    "lat": 13.062746,
+    "lon": 80.280611,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "MCPT",
+    "name": "Chintadaripet",
+    "lat": 13.074676,
+    "lon": 80.273723,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "CMP",
+    "name": "Chromepet",
+    "lat": 12.951276,
+    "lon": 80.140847,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "EGT",
+    "name": "Egattur",
+    "lat": 13.107082,
+    "lon": 79.884682,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "ELR",
+    "name": "Elavur",
+    "lat": 13.458203,
+    "lon": 80.115658,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "ENR",
+    "name": "Ennore",
+    "lat": 13.217914,
+    "lon": 80.321748,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "GWYR",
+    "name": "Greenways Road",
+    "lat": 13.021594,
+    "lon": 80.252547,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "GI",
+    "name": "Guduvancheri",
+    "lat": 12.844676,
+    "lon": 80.0568,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "GDY",
+    "name": "Guindy",
+    "lat": 13.008283,
+    "lon": 80.212496,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "GPD",
+    "name": "Gummidipundi",
+    "lat": 13.409115,
+    "lon": 80.123624,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "HC",
+    "name": "Hindu College",
+    "lat": 13.118654,
+    "lon": 80.074979,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "INDR",
+    "name": "Indra Nagar",
+    "lat": 12.997514,
+    "lon": 80.249234,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "KBT",
+    "name": "Kadambattur",
+    "lat": 13.100054,
+    "lon": 79.863106,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "CJ",
+    "name": "Kanchipuram",
+    "lat": 12.848287,
+    "lon": 79.704982,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "CJE",
+    "name": "Kanchipuram East",
+    "lat": 12.840575,
+    "lon": 79.712228,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "KTBR",
+    "name": "Kasturba Nagar",
+    "lat": 13.006361,
+    "lon": 80.247697,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "KAVM",
+    "name": "Kathivakkam",
+    "lat": 13.204528,
+    "lon": 80.316968,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "CTM",
+    "name": "Kattangulatur",
+    "lat": 12.80593,
+    "lon": 80.026348,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "KVP",
+    "name": "Kavaraippettai",
+    "lat": 13.36353,
+    "lon": 80.147383,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "MKK",
+    "name": "Kodambakkam",
+    "lat": 13.052788,
+    "lon": 80.230897,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "KOTR",
+    "name": "Korattur",
+    "lat": 13.11326,
+    "lon": 80.184464,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "KOK",
+    "name": "Korukkupet",
+    "lat": 13.120671,
+    "lon": 80.278682,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "KTPM",
+    "name": "Kotturpuram",
+    "lat": 13.014867,
+    "lon": 80.248379,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "MLHS",
+    "name": "Light House",
+    "lat": 13.045875,
+    "lon": 80.276974,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "MBM",
+    "name": "Mambalam",
+    "lat": 13.041502,
+    "lon": 80.228771,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "MAF",
+    "name": "Manavur",
+    "lat": 13.096637,
+    "lon": 79.801608,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "MNDY",
+    "name": "Mandaveli",
+    "lat": 13.028885,
+    "lon": 80.260853,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "MMNK",
+    "name": "Maraimalai Nagar Kamarajar",
+    "lat": 12.79676,
+    "lon": 80.020001,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "MN",
+    "name": "Minambakkam",
+    "lat": 12.984698,
+    "lon": 80.175249,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "MJR",
+    "name": "Minjur",
+    "lat": 13.282025,
+    "lon": 80.259837,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "MSU",
+    "name": "Mosur",
+    "lat": 13.085278,
+    "lon": 79.712473,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "MKAK",
+    "name": "Mundakakanni Amman Koil",
+    "lat": 13.041182,
+    "lon": 80.270386,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "NPKM",
+    "name": "Nandiyampakkam",
+    "lat": 13.2687,
+    "lon": 80.276032,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "NTT",
+    "name": "Nathapettai",
+    "lat": 12.823647,
+    "lon": 79.756012,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "NEC",
+    "name": "Nemilicherry Halt",
+    "lat": 13.12147,
+    "lon": 80.045185,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "NBK",
+    "name": "Nungambakkam",
+    "lat": 13.065278,
+    "lon": 80.232853,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "PZA",
+    "name": "Palavantangal",
+    "lat": 12.991044,
+    "lon": 80.18915,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "PYV",
+    "name": "Palayasivaram",
+    "lat": 12.77649,
+    "lon": 79.877611,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "PV",
+    "name": "Pallavaram",
+    "lat": 12.968187,
+    "lon": 80.152604,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "PALR",
+    "name": "Palur",
+    "lat": 12.76638,
+    "lon": 79.906683,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "PWU",
+    "name": "Paranur",
+    "lat": 12.729959,
+    "lon": 79.983702,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "PAB",
+    "name": "Pattabiram",
+    "lat": 13.118774,
+    "lon": 80.065237,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "PRES",
+    "name": "Pattabiram 'E' Depot",
+    "lat": 13.145744,
+    "lon": 80.067324,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "PTMS",
+    "name": "Pattabiram M Siding",
+    "lat": 13.136719,
+    "lon": 80.059878,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "PVM",
+    "name": "Pattaravakkam",
+    "lat": 13.114582,
+    "lon": 80.166268,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "PER",
+    "name": "Perambur",
+    "lat": 13.107617,
+    "lon": 80.246783,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "PCW",
+    "name": "Perambur Carriage Works",
+    "lat": 13.107366,
+    "lon": 80.239047,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "PEW",
+    "name": "Perambur Loco Works",
+    "lat": 13.108325,
+    "lon": 80.225518,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "PRGL",
+    "name": "Perungalattur",
+    "lat": 12.904692,
+    "lon": 80.09451,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "PRGD",
+    "name": "Perungudi",
+    "lat": 12.976039,
+    "lon": 80.232135,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "PON",
+    "name": "Ponneri",
+    "lat": 13.332605,
+    "lon": 80.19901,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "POTI",
+    "name": "Potheri",
+    "lat": 12.820981,
+    "lon": 80.036813,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "PLMG",
+    "name": "Puliyamangalam",
+    "lat": 13.083282,
+    "lon": 79.685887,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "PTLR",
+    "name": "Putlur Halt",
+    "lat": 13.123063,
+    "lon": 79.936792,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "RDY",
+    "name": "Reddipalayam",
+    "lat": 12.728502,
+    "lon": 79.953071,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "RPM",
+    "name": "Royapuram",
+    "lat": 13.104138,
+    "lon": 80.293418,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "SP",
+    "name": "Saidapet",
+    "lat": 13.023816,
+    "lon": 80.223986,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "SPAM",
+    "name": "Senji Panambakkam",
+    "lat": 13.094652,
+    "lon": 79.834986,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "SVR",
+    "name": "Sevvapet Road",
+    "lat": 13.125012,
+    "lon": 79.966714,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "SKL",
+    "name": "Singaperumalkoil",
+    "lat": 12.761822,
+    "lon": 80.000699,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "STM",
+    "name": "St. Thomas Mount",
+    "lat": 12.994848,
+    "lon": 80.198824,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "TKO",
+    "name": "Takkolam",
+    "lat": 13.024281,
+    "lon": 79.677331,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "TBM",
+    "name": "Tambaram",
+    "lat": 12.925345,
+    "lon": 80.118919,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "TBMS",
+    "name": "Tambaram Sanatorium",
+    "lat": 12.937949,
+    "lon": 80.131511,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "TRMN",
+    "name": "Taramani",
+    "lat": 12.978686,
+    "lon": 80.24167,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "MTMY",
+    "name": "Thirumayilai",
+    "lat": 13.03541,
+    "lon": 80.267473,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "TMLP",
+    "name": "Tirumalpur",
+    "lat": 12.956244,
+    "lon": 79.673775,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "TMVL",
+    "name": "Tirumullaivayil",
+    "lat": 13.115509,
+    "lon": 80.136654,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "TI",
+    "name": "Tiruninravur",
+    "lat": 13.124014,
+    "lon": 80.026914,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "TLM",
+    "name": "Tirusulam",
+    "lat": 12.9801,
+    "lon": 80.165407,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "TO",
+    "name": "Tiruvalangadu",
+    "lat": 13.090378,
+    "lon": 79.763489,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "MTCN",
+    "name": "Tiruvallikeni",
+    "lat": 13.055982,
+    "lon": 80.28049,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "TRL",
+    "name": "Tiruvallur",
+    "lat": 13.117196,
+    "lon": 79.91586,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "TYMR",
+    "name": "Tiruvanmiyur",
+    "lat": 12.990599,
+    "lon": 80.251031,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "TVT",
+    "name": "Tiruvottiyur",
+    "lat": 13.159532,
+    "lon": 80.296353,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "TNP",
+    "name": "Tondiarpet",
+    "lat": 13.126956,
+    "lon": 80.281541,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "UPM",
+    "name": "Urappakkam",
+    "lat": 12.867348,
+    "lon": 80.071818,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "VOC",
+    "name": "VOC Nagar",
+    "lat": 13.140246,
+    "lon": 80.287614,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "VDR",
+    "name": "Vandalur",
+    "lat": 12.890356,
+    "lon": 80.083928,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "VLCY",
+    "name": "Velachery",
+    "lat": 12.967256,
+    "lon": 80.22054,
+    "line": "MRTS (Beach \u2013 Velachery)"
+  },
+  {
+    "code": "VEU",
+    "name": "Veppampattu",
+    "lat": 13.123821,
+    "lon": 79.998751,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "VLK",
+    "name": "Villivakkam",
+    "lat": 13.110224,
+    "lon": 80.209119,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "VB",
+    "name": "Villiyambakkam",
+    "lat": 12.752123,
+    "lon": 79.933687,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "VJM",
+    "name": "Vyasarpadi Jeeva",
+    "lat": 13.108968,
+    "lon": 80.258128,
+    "line": "West Line (Central \u2013 Arakkonam)"
+  },
+  {
+    "code": "WJ",
+    "name": "Walajabad",
+    "lat": 12.797063,
+    "lon": 79.818086,
+    "line": "South Line (Beach \u2013 Tambaram \u2013 Chengalpattu)"
+  },
+  {
+    "code": "WST",
+    "name": "Washermanpet",
+    "lat": 13.108552,
+    "lon": 80.283183,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  },
+  {
+    "code": "WCN",
+    "name": "Wimco Nagar",
+    "lat": 13.181026,
+    "lon": 80.306223,
+    "line": "North Line (Central \u2013 Gummidipoondi)"
+  }
+]

@@ -1,4 +1,12 @@
-// ─── Chennai One style transit data (mock, realistic) ────────────────────────
+// ─── Chennai One style transit data (CUMTA GTFS + CMRL) ────────────────────
+import cumtaMtcStopsJson from "./cumta-mtc-stops.json";
+import cumtaSrrStationsJson from "./cumta-srr-stations.json";
+
+export type CumtaMtcStop = { name: string; lat: number; lon: number; routes: string[] };
+export type CumtaSrrStation = { code: string; name: string; lat: number; lon: number; line: string };
+
+export const ALL_MTC_BUS_STOPS: CumtaMtcStop[] = cumtaMtcStopsJson as CumtaMtcStop[];
+export const SUBURBAN_STATIONS: CumtaSrrStation[] = cumtaSrrStationsJson as CumtaSrrStation[];
 
 export type MetroStation = {
   name: string;
@@ -535,33 +543,28 @@ export const NEARBY_ROUTES: NearbyRouteGroup[] = [
 // Nearby map pins with real-world coordinates around Ramapuram.
 export type MapPin = { name: string; lat: number; lon: number; active?: boolean };
 
-export const MAP_BUS_STOPS: MapPin[] = [
+const PRIORITY_BUS_STOPS: MapPin[] = [
   { name: "Ramapuram SRM University", lat: 13.032, lon: 80.1755, active: true },
-  { name: "Ramapuram Signal", lat: 13.029, lon: 80.179, active: true },
-  { name: "L&T Back Gate", lat: 13.0168, lon: 80.1785, active: true },
-  { name: "Manapakkam", lat: 13.0151, lon: 80.1675 },
-  { name: "Porur Junction", lat: 13.0356, lon: 80.156 },
-  { name: "Kattupakkam", lat: 13.0628, lon: 80.1438 },
-  { name: "Maduravoyal", lat: 13.0716, lon: 80.1718 },
-  { name: "Koyambedu CMBT", lat: 13.0674, lon: 80.1945, active: true },
-  { name: "T Nagar Bus Terminus", lat: 13.0418, lon: 80.2341, active: true },
-  { name: "Guindy Industrial Estate", lat: 13.0067, lon: 80.2206, active: true },
-  { name: "Vadapalani Bus Depot", lat: 13.0509, lon: 80.212, active: true },
-  { name: "Adyar Depot", lat: 13.0063, lon: 80.2574, active: true },
-  { name: "Velachery Vijayanagar", lat: 12.9756, lon: 80.2212, active: true },
-  { name: "Sholinganallur OMR", lat: 12.9016, lon: 80.2279, active: true },
-  { name: "Anna Nagar Roundtana", lat: 13.085, lon: 80.2101, active: true },
-  { name: "Broadway Bus Stand", lat: 13.0882, lon: 80.2837, active: true },
-  { name: "Tambaram Bus Stand", lat: 12.9249, lon: 80.1, active: true },
-  { name: "Chromepet", lat: 12.9516, lon: 80.1462 },
-  { name: "Poonamallee Terminus", lat: 13.0485, lon: 80.0962, active: true },
-  { name: "Thiruvanmiyur", lat: 12.983, lon: 80.2594 },
-  { name: "Mylapore Tank", lat: 13.0338, lon: 80.2687 },
-  { name: "Ambattur OT", lat: 13.1143, lon: 80.1548 },
-  { name: "Ennore Bus Stand", lat: 13.2197, lon: 80.3205 },
-  { name: "Minjur Bus Stand", lat: 13.2761, lon: 80.2584, active: true },
-  { name: "Ponneri Bus Stand", lat: 13.3379, lon: 80.1945 },
+  { name: "Minjur Bus Terminus", lat: 13.27683, lon: 80.25849, active: true },
+  { name: "Ennore Depot", lat: 13.21863, lon: 80.32049, active: true },
+  { name: "Kilambakkam Bus Terminus", lat: 12.87129, lon: 80.06884, active: true },
 ];
+
+export const MAP_BUS_STOPS: MapPin[] = (() => {
+  const seen = new Set<string>();
+  const pins: MapPin[] = [];
+  for (const p of PRIORITY_BUS_STOPS) {
+    seen.add(p.name.toLowerCase());
+    pins.push(p);
+  }
+  for (const s of ALL_MTC_BUS_STOPS.slice(0, 160)) {
+    const key = s.name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pins.push({ name: s.name, lat: s.lat, lon: s.lon, active: s.routes.length >= 4 });
+  }
+  return pins;
+})();
 
 export function getNearbyRoutesForArea(
   areaLabel: string,
@@ -637,20 +640,110 @@ export const MAP_METRO_STATIONS: MapPin[] = [
   { name: "Anna Nagar Tower", lat: 13.0847, lon: 80.2089 },
 ];
 
-export const MAP_RAILWAY_STATIONS: MapPin[] = [
-  { name: "Mambalam", lat: 13.0387, lon: 80.2279 },
-  { name: "Saidapet", lat: 13.0213, lon: 80.2232 },
-  { name: "Guindy", lat: 13.0087, lon: 80.2131 },
-  { name: "St. Thomas Mount", lat: 12.9938, lon: 80.1962 },
-  { name: "Tambaram", lat: 12.9257, lon: 80.1174 },
-  { name: "Chennai Beach", lat: 13.0917, lon: 80.2921 },
-  { name: "Chennai Central", lat: 13.0832, lon: 80.2755 },
-  { name: "Chennai Egmore", lat: 13.0777, lon: 80.2614 },
-  { name: "Ennore", lat: 13.2175, lon: 80.3185 },
-  { name: "Athipattu", lat: 13.2494, lon: 80.2891 },
-  { name: "Minjur", lat: 13.2793, lon: 80.2598 },
-  { name: "Ponneri", lat: 13.3379, lon: 80.1945 },
-];
+export const MAP_RAILWAY_STATIONS: MapPin[] = SUBURBAN_STATIONS.map((s) => ({
+  name: s.name,
+  lat: s.lat,
+  lon: s.lon,
+  active: [
+    "MSB", "MAS", "MS", "TBM", "CGL", "AVD", "AJJ", "TRL", "VLCY", "GDY", "STM", "MJR", "ENR", "GPD", "PON", "MBM",
+  ].includes(s.code),
+}));
+
+const SUBURBAN_CORRIDOR_SEQUENCES: Record<string, string[]> = {
+  "South Line (Beach – Tambaram – Chengalpattu)": [
+    "Chennai Beach Jn.", "Chennai Fort", "Chennai Park", "Chennai Egmore", "Chennai Chetpat",
+    "Nungambakkam", "Kodambakkam", "Mambalam", "Saidapet", "Guindy", "St. Thomas Mount",
+    "Palavantangal", "Minambakkam", "Tirusulam", "Pallavaram", "Chromepet",
+    "Tambaram Sanatorium", "Tambaram", "Perungalattur", "Vandalur", "Urappakkam",
+    "Guduvancheri", "Potheri", "Kattangulatur", "Maraimalai Nagar Kamarajar",
+    "Singaperumalkoil", "Paranur", "Chengalpattu Jn.",
+  ],
+  "North Line (Central – Gummidipoondi)": [
+    "Chennai Central Suburban", "Basin Bridge Jn.", "Washermanpet", "Korukkupet",
+    "Tondiarpet", "Voc Nagar", "Tiruvottiyur", "Wimco Nagar", "Kathivakkam",
+    "Ennore", "Attippattu", "Attipattu Pudu Nagar", "Nandiyampakkam",
+    "Minjur", "Anuppambattu", "Ponneri", "Kavarappettai", "Gummidipundi", "Elavur", "Arambakam",
+  ],
+  "West Line (Central – Arakkonam)": [
+    "Chennai Central Suburban", "Basin Bridge Jn.", "Vyasarpadi Jeeva", "Perambur",
+    "Perambur Loco Works", "Perambur Carriage Works", "Villivakkam", "Korattur",
+    "Pattaravakkam", "Ambattur", "Tirumullaivayil", "Annanur", "Avadi",
+    "Hindu College", "Pattabiram", "Nemilicherry Halt", "Tiruninravur",
+    "Veppampattu", "Sevvapet Road", "Putlur Halt", "Tiruvallur", "Egattur",
+    "Kadambattur", "Senji Panambakkam", "Manavur", "Tiruvalangadu", "Mosur",
+    "Puliyamangalam", "Arakkonam Jn.",
+  ],
+  "MRTS (Beach – Velachery)": [
+    "Chennai Beach Jn.", "Chennai Fort", "Chennai Park Town", "Chintadaripet",
+    "Chepauk", "Tiruvallikeni", "Light House", "Mundakakanni Amman Koil",
+    "Thirumayilai", "Mandaveli", "Greenways Road", "Kotturpuram",
+    "Kasturba Nagar", "Indra Nagar", "Tiruvanmiyur", "Taramani", "Perungudi", "Velachery",
+  ],
+};
+
+export function findSuburbanRoute(fromName: string, toName: string): {
+  stations: { name: string; line: string; interchange?: boolean }[];
+  interchange?: string;
+} {
+  if (!fromName || !toName || fromName === toName) {
+    return { stations: [] };
+  }
+  const findLines = (name: string) =>
+    Object.entries(SUBURBAN_CORRIDOR_SEQUENCES)
+      .filter(([, seq]) => seq.includes(name))
+      .map(([line, seq]) => ({ line, seq, idx: seq.indexOf(name) }));
+
+  const fromLines = findLines(fromName);
+  const toLines = findLines(toName);
+
+  // Same corridor
+  for (const fl of fromLines) {
+    const tl = toLines.find((x) => x.line === fl.line);
+    if (tl) {
+      const step = fl.idx <= tl.idx ? 1 : -1;
+      const stations: { name: string; line: string }[] = [];
+      for (let i = fl.idx; step > 0 ? i <= tl.idx : i >= tl.idx; i += step) {
+        stations.push({ name: fl.seq[i], line: fl.line });
+      }
+      return { stations };
+    }
+  }
+
+  // Fallback via hub (Chennai Beach Jn. or Chennai Central Suburban)
+  if (fromLines.length && toLines.length) {
+    const fl = fromLines[0];
+    const tl = toLines[0];
+    const hub = fl.seq.includes("Chennai Beach Jn.") && tl.seq.includes("Chennai Beach Jn.")
+      ? "Chennai Beach Jn."
+      : fl.seq.includes("Chennai Central Suburban") && tl.seq.includes("Chennai Central Suburban")
+        ? "Chennai Central Suburban"
+        : null;
+    if (hub) {
+      const hubFrom = fl.seq.indexOf(hub);
+      const hubTo = tl.seq.indexOf(hub);
+      const leg1: { name: string; line: string; interchange?: boolean }[] = [];
+      const s1 = fl.idx <= hubFrom ? 1 : -1;
+      for (let i = fl.idx; s1 > 0 ? i <= hubFrom : i >= hubFrom; i += s1) {
+        leg1.push({ name: fl.seq[i], line: fl.line, interchange: i === hubFrom });
+      }
+      const leg2: { name: string; line: string }[] = [];
+      const s2 = hubTo <= tl.idx ? 1 : -1;
+      for (let i = hubTo + s2; s2 > 0 ? i <= tl.idx : i >= tl.idx; i += s2) {
+        leg2.push({ name: tl.seq[i], line: tl.line });
+      }
+      return { stations: [...leg1, ...leg2], interchange: hub };
+    }
+  }
+
+  const fObj = SUBURBAN_STATIONS.find((s) => s.name === fromName);
+  const tObj = SUBURBAN_STATIONS.find((s) => s.name === toName);
+  return {
+    stations: [
+      { name: fromName, line: fObj?.line ?? "Suburban Rail" },
+      { name: toName, line: tObj?.line ?? "Suburban Rail" },
+    ],
+  };
+}
 
 // ─── Travel passes ───────────────────────────────────────────────────────────
 
@@ -690,8 +783,12 @@ export type BusServiceType = "Ordinary" | "Express" | "Deluxe" | "AC";
 
 /** Official MTC Chennai stage-based bus fares by service type. */
 export function calcBusFare(fromName: string, toName: string, service: BusServiceType): number {
-  const p1 = MAP_BUS_STOPS.find((s) => s.name === fromName);
-  const p2 = MAP_BUS_STOPS.find((s) => s.name === toName);
+  const p1 =
+    ALL_MTC_BUS_STOPS.find((s) => s.name === fromName) ??
+    MAP_BUS_STOPS.find((s) => s.name === fromName);
+  const p2 =
+    ALL_MTC_BUS_STOPS.find((s) => s.name === toName) ??
+    MAP_BUS_STOPS.find((s) => s.name === toName);
   const km = p1 && p2 ? Math.max(1.5, haversineKm(p1, p2) * 1.2) : 8;
   const ratio = Math.min(1, km / 25);
   if (service === "Ordinary") return Math.round(5 + ratio * 19); // ₹5 – ₹24
