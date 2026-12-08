@@ -2,11 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/lib/app-store";
+import { useAlerts } from "@/components/app/AlertsCenter";
+import { distanceKm } from "@/lib/alerts";
 import { OverlayShell } from "@/components/app/OverlayShell";
 import {
   getUpcomingMetroTrains,
+  MAP_METRO_STATIONS,
   METRO_LINE_1,
   METRO_LINE_2,
+  METRO_LINE_4,
   METRO_ROUTE_INFO,
   SAMPLE_METRO_JOURNEY,
 } from "@/lib/transit-data";
@@ -51,11 +55,28 @@ function StatCell({
 
 export function PlannerOverlay() {
   const { closeOverlay, plannerMode } = useApp();
-  const allStations = useMemo(() => [...METRO_LINE_1, ...METRO_LINE_2], []);
-  const [from, setFrom] = useState("Meenambakkam");
-  const [to, setTo] = useState("Government Estate");
+  const { area } = useAlerts();
+  const allStations = useMemo(() => [...METRO_LINE_4, ...METRO_LINE_1, ...METRO_LINE_2], []);
+
+  const nearestMetro = useMemo(() => {
+    let best = MAP_METRO_STATIONS[0];
+    let minD = Infinity;
+    for (const s of MAP_METRO_STATIONS) {
+      const d = distanceKm({ lat: area.lat, lon: area.lon }, s);
+      if (d < minD) {
+        minD = d;
+        best = s;
+      }
+    }
+    return best.name;
+  }, [area.lat, area.lon]);
+
+  const [manualFrom, setManualFrom] = useState<string | null>(null);
+  const from = manualFrom ?? nearestMetro;
+  const [to, setTo] = useState("");
   const [showFromList, setShowFromList] = useState(false);
   const [showToList, setShowToList] = useState(false);
+  const [stationQuery, setStationQuery] = useState("");
   const [date, setDate] = useState("Today");
   const [time, setTime] = useState("Now");
   const [routeOpen, setRouteOpen] = useState(true);
@@ -71,9 +92,25 @@ export function PlannerOverlay() {
   const modeLabel = plannerMode === "metro" ? "Metro" : plannerMode === "train" ? "Train" : plannerMode === "search" ? "All modes" : "Bus";
   const stopWord = plannerMode === "bus" ? "Stops" : plannerMode === "train" ? "Stations" : "Stations";
 
-  const suggestions = allStations
-    .filter((s) => s.name !== (showFromList ? to : from))
-    .slice(0, 30);
+  const suggestions = useMemo(() => {
+    const q = stationQuery.trim().toLowerCase();
+    return allStations.filter((s) => {
+      if (s.name === (showFromList ? to : from)) return false;
+      if (!q) return true;
+      return s.name.toLowerCase().includes(q) || s.line.toLowerCase().includes(q);
+    });
+  }, [allStations, stationQuery, showFromList, to, from]);
+
+  const journeyStats = useMemo(() => {
+    if (!to) return null;
+    const p1 = MAP_METRO_STATIONS.find((s) => s.name === from);
+    const p2 = MAP_METRO_STATIONS.find((s) => s.name === to);
+    const km = p1 && p2 ? Math.max(1.2, distanceKm(p1, p2) * 1.18) : 6.5;
+    const stops = Math.max(2, Math.round(km / 1.25));
+    const mins = Math.max(4, Math.round(km * 2.1));
+    const fare = km <= 2 ? 10 : km <= 5 ? 20 : km <= 12 ? 30 : km <= 21 ? 40 : 50;
+    return { fare, stops, mins, km: km.toFixed(1) };
+  }, [from, to]);
 
   return (
     <OverlayShell title="Travel Planner" onClose={closeOverlay}>
@@ -87,6 +124,7 @@ export function PlannerOverlay() {
                 onClick={() => {
                   setShowFromList(!showFromList);
                   setShowToList(false);
+                  setStationQuery("");
                 }}
                 className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-left transition active:bg-slate-50"
               >
@@ -99,10 +137,13 @@ export function PlannerOverlay() {
                 onClick={() => {
                   setShowToList(!showToList);
                   setShowFromList(false);
+                  setStationQuery("");
                 }}
                 className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-left transition active:bg-slate-50"
               >
-                <span className="text-[13.5px] font-semibold text-slate-800">{to}</span>
+                <span className={cn("text-[13.5px] font-semibold", to ? "text-slate-800" : "text-slate-400")}>
+                  {to || "Select destination station"}
+                </span>
                 <svg viewBox="0 0 24 24" className="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
                   <path d="M6 9l6 6 6-6" />
                 </svg>
@@ -110,42 +151,49 @@ export function PlannerOverlay() {
             </div>
           </div>
 
-          {showFromList && (
-            <div className="mt-3 max-h-52 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60">
-              {suggestions.map((s) => (
-                <button
-                  key={s.line + s.name}
-                  onClick={() => {
-                    setFrom(s.name);
-                    setShowFromList(false);
-                  }}
-                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[12.5px] transition hover:bg-white"
-                >
-                  <span className="font-medium text-slate-700">{s.name}</span>
-                  <span className={cn("rounded-full px-2 py-0.5 text-[9.5px] font-bold", s.line === "Blue" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700")}>
-                    {s.line}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-          {showToList && (
-            <div className="mt-3 max-h-52 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60">
-              {suggestions.map((s) => (
-                <button
-                  key={s.line + s.name}
-                  onClick={() => {
-                    setTo(s.name);
-                    setShowToList(false);
-                  }}
-                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[12.5px] transition hover:bg-white"
-                >
-                  <span className="font-medium text-slate-700">{s.name}</span>
-                  <span className={cn("rounded-full px-2 py-0.5 text-[9.5px] font-bold", s.line === "Blue" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700")}>
-                    {s.line}
-                  </span>
-                </button>
-              ))}
+          {(showFromList || showToList) && (
+            <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/60">
+              <div className="border-b border-slate-100 p-2">
+                <input
+                  type="text"
+                  value={stationQuery}
+                  onChange={(e) => setStationQuery(e.target.value)}
+                  placeholder={showFromList ? "Search boarding station…" : "Search destination station…"}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] text-slate-800 placeholder:text-slate-400 focus:border-[#3B67AF] focus:outline-none"
+                />
+              </div>
+              <div className="max-h-52 overflow-y-auto">
+                {suggestions.map((s) => (
+                  <button
+                    key={s.line + s.name}
+                    onClick={() => {
+                      if (showFromList) {
+                        setManualFrom(s.name);
+                        setShowFromList(false);
+                      } else {
+                        setTo(s.name);
+                        setShowToList(false);
+                      }
+                      setStationQuery("");
+                    }}
+                    className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[12.5px] transition hover:bg-white"
+                  >
+                    <span className="font-medium text-slate-700">{s.name}</span>
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[9.5px] font-bold",
+                        s.line === "Blue"
+                          ? "bg-blue-100 text-blue-700"
+                          : s.line === "Yellow"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-emerald-100 text-emerald-700",
+                      )}
+                    >
+                      {s.line}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -174,7 +222,7 @@ export function PlannerOverlay() {
         <div className="grid grid-cols-4 divide-x divide-slate-100 rounded-[22px] bg-white py-1 shadow-sm">
           <StatCell
             label="Ticket Fare"
-            value="₹40"
+            value={journeyStats ? `₹${journeyStats.fare}` : "—"}
             icon={
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#2E4057" aria-hidden>
                 <path d="M4 5h16a1 1 0 0 1 1 1v3.5a2.5 2.5 0 0 0 0 5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3.5a2.5 2.5 0 0 0 0-5V6a1 1 0 0 1 1-1zm8 3.2-1 2-2.2.3 1.6 1.5-.4 2.2 2-1 2 1-.4-2.2 1.6-1.5-2.2-.3-1-2z" />
@@ -184,7 +232,7 @@ export function PlannerOverlay() {
           />
           <StatCell
             label={stopWord}
-            value="10"
+            value={journeyStats ? String(journeyStats.stops) : "—"}
             icon={
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#C03A50" aria-hidden>
                 <path d="M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-1l1.7 3h-2.4L13.6 18h-3.2L8.7 21H6.3L8 18H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm1 3v6h8V6H8z" />
@@ -194,8 +242,8 @@ export function PlannerOverlay() {
           />
           <StatCell
             label="Travel Time"
-            value="29"
-            suffix="Min"
+            value={journeyStats ? String(journeyStats.mins) : "—"}
+            suffix={journeyStats ? "Min" : undefined}
             icon={
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#A8A32A" aria-hidden>
                 <path d="M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9zm1 4v5.4l-4 2.3-1-1.7 3-1.7V7z" />
@@ -205,8 +253,8 @@ export function PlannerOverlay() {
           />
           <StatCell
             label="Distance"
-            value="14.7"
-            suffix="Kms"
+            value={journeyStats ? journeyStats.km : "—"}
+            suffix={journeyStats ? "Kms" : undefined}
             icon={
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#2196C9" aria-hidden>
                 <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />

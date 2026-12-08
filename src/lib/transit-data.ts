@@ -2,7 +2,7 @@
 
 export type MetroStation = {
   name: string;
-  line: "Blue" | "Green";
+  line: "Blue" | "Green" | "Yellow";
   interchange?: boolean;
 };
 
@@ -53,6 +53,27 @@ export const METRO_LINE_2: MetroStation[] = [
   { name: "Ekkattuthangal", line: "Green" },
   { name: "Alandur", line: "Green", interchange: true },
   { name: "St. Thomas Mount", line: "Green" },
+];
+
+// Phase 2 Corridor 4 (Yellow Line — Poonamallee Bypass ↔ Vadapalani)
+export const METRO_LINE_4: MetroStation[] = [
+  { name: "Poonamallee Bypass", line: "Yellow" },
+  { name: "Poonamallee Bus Stand", line: "Yellow" },
+  { name: "Poonamallee Government Hospital", line: "Yellow" },
+  { name: "Karayanchavadi", line: "Yellow" },
+  { name: "Kumananchavadi", line: "Yellow" },
+  { name: "Kattupakkam", line: "Yellow" },
+  { name: "Iyyappanthangal", line: "Yellow" },
+  { name: "Thelliyaragaram", line: "Yellow" },
+  { name: "Porur Bypass", line: "Yellow" },
+  { name: "Porur Junction", line: "Yellow" },
+  { name: "Alapakkam", line: "Yellow" },
+  { name: "Karambakkam", line: "Yellow" },
+  { name: "Valasaravakkam", line: "Yellow" },
+  { name: "Alwarthirunagar", line: "Yellow" },
+  { name: "Virugambakkam South", line: "Yellow" },
+  { name: "Saligramam", line: "Yellow" },
+  { name: "Vadapalani", line: "Yellow", interchange: true },
 ];
 
 export type JourneySummary = {
@@ -466,13 +487,43 @@ export function getNearbyRoutesForArea(
 }
 
 export const MAP_METRO_STATIONS: MapPin[] = [
+  // Corridor 4 (Yellow Line — Poonamallee Bypass ↔ Vadapalani)
+  { name: "Poonamallee Bypass", lat: 13.048, lon: 80.0818, active: true },
+  { name: "Poonamallee Bus Stand", lat: 13.0485, lon: 80.0962, active: true },
+  { name: "Poonamallee Government Hospital", lat: 13.0482, lon: 80.1045 },
+  { name: "Karayanchavadi", lat: 13.0462, lon: 80.114 },
+  { name: "Kumananchavadi", lat: 13.0445, lon: 80.1235 },
+  { name: "Kattupakkam", lat: 13.0432, lon: 80.1325 },
+  { name: "Iyyappanthangal", lat: 13.0402, lon: 80.1408 },
+  { name: "Thelliyaragaram", lat: 13.038, lon: 80.1485 },
+  { name: "Porur Bypass", lat: 13.0365, lon: 80.1535 },
+  { name: "Porur Junction", lat: 13.0356, lon: 80.156, active: true },
+  { name: "Alapakkam", lat: 13.0385, lon: 80.165 },
+  { name: "Karambakkam", lat: 13.041, lon: 80.1725 },
+  { name: "Valasaravakkam", lat: 13.0435, lon: 80.1805 },
+  { name: "Alwarthirunagar", lat: 13.0458, lon: 80.189 },
+  { name: "Virugambakkam South", lat: 13.0478, lon: 80.1975 },
+  { name: "Saligramam", lat: 13.0492, lon: 80.2045 },
+  // Corridor 1 & 2 (Blue & Green Lines)
   { name: "CMBT", lat: 13.0684, lon: 80.204 },
-  { name: "Vadapalani", lat: 13.0509, lon: 80.212 },
+  { name: "Koyambedu", lat: 13.0732, lon: 80.1916 },
+  { name: "Vadapalani", lat: 13.0509, lon: 80.212, active: true },
   { name: "Ashok Nagar", lat: 13.0354, lon: 80.211 },
   { name: "Ekkattuthangal", lat: 13.0171, lon: 80.2055 },
-  { name: "Alandur", lat: 13.0043, lon: 80.2016 },
+  { name: "Alandur", lat: 13.0043, lon: 80.2016, active: true },
   { name: "Guindy", lat: 13.0091, lon: 80.2131 },
   { name: "St. Thomas Mount", lat: 12.9949, lon: 80.1977 },
+  { name: "Meenambakkam", lat: 12.9877, lon: 80.1764 },
+  { name: "Airport", lat: 12.9809, lon: 80.1642 },
+  { name: "Saidapet", lat: 13.0238, lon: 80.2283 },
+  { name: "Nandanam", lat: 13.0315, lon: 80.2407 },
+  { name: "Teynampet", lat: 13.0372, lon: 80.2465 },
+  { name: "AG-DMS", lat: 13.0452, lon: 80.2482 },
+  { name: "Thousand Lights", lat: 13.0585, lon: 80.2587 },
+  { name: "Government Estate", lat: 13.0697, lon: 80.2728 },
+  { name: "Central Metro", lat: 13.0815, lon: 80.2726, active: true },
+  { name: "Egmore", lat: 13.0793, lon: 80.2614 },
+  { name: "Anna Nagar Tower", lat: 13.0847, lon: 80.2089 },
 ];
 
 export const MAP_RAILWAY_STATIONS: MapPin[] = [
