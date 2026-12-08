@@ -12,6 +12,7 @@ import {
   type StoredUser,
 } from "@/lib/reporting";
 import { TriangleLogo } from "@/components/app/TriangleLogo";
+import { usePro } from "@/lib/pro-store";
 import { cn } from "@/lib/utils";
 
 function Chevron() {
@@ -341,6 +342,45 @@ const MENU = [
   },
 ];
 
+function ProBanner() {
+  const { isPro, plan, openPaywall } = usePro();
+  if (isPro) {
+    return (
+      <div className="mt-4 flex items-center justify-between rounded-[20px] bg-gradient-to-r from-[#1A1625] to-[#2D1B3D] p-4 text-white shadow-md">
+        <div>
+          <span className="inline-block rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-300">
+            Active · Pro
+          </span>
+          <p className="mt-1 text-[14px] font-extrabold">Chennai One Pro</p>
+          <p className="text-[11px] text-slate-300">
+            {plan === "pro-annual" ? "Annual Plan · ₹399/yr" : "Monthly Plan · ₹49/mo"} · Synced via Supabase
+          </p>
+        </div>
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-lg" aria-hidden>
+          ✨
+        </span>
+      </div>
+    );
+  }
+  return (
+    <button
+      onClick={() => openPaywall("Chennai One Pro")}
+      className="mt-4 flex w-full items-center justify-between rounded-[20px] bg-[linear-gradient(90deg,#ED2A2B_0%,#E3153A_50%,#D154D0_100%)] p-4 text-left text-white shadow-md shadow-rose-500/20 transition active:scale-[0.98]"
+    >
+      <div>
+        <span className="inline-block rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider">
+          Upgrade
+        </span>
+        <p className="mt-1 text-[14.5px] font-extrabold">Chennai One Pro</p>
+        <p className="text-[11px] text-rose-100">Unlock City Pulse AI &amp; Live Bus Tracking · from ₹33/mo</p>
+      </div>
+      <span className="rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#E3153A] shadow-sm">
+        Unlock
+      </span>
+    </button>
+  );
+}
+
 export function ProfileScreen() {
   const { openOverlay, setTab } = useApp();
   const [user, setUser] = useState<StoredUser | null>(null);
@@ -408,6 +448,9 @@ export function ProfileScreen() {
           </button>
         </div>
       )}
+
+      {/* ── Chennai One Pro membership card ── */}
+      <ProBanner />
 
       {/* ── quick links ── */}
       <div className="mt-4 grid grid-cols-2 gap-2.5">

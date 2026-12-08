@@ -9,6 +9,7 @@ import {
 } from "@/lib/transit-data";
 import { CityMapLeaflet } from "@/components/app/maps";
 import { AreaAlertBanner, useAlerts } from "@/components/app/AlertsCenter";
+import { usePro } from "@/lib/pro-store";
 import { reportEvent } from "@/lib/reporting";
 import { cn } from "@/lib/utils";
 
@@ -236,6 +237,7 @@ function RupeePhoneMock() {
 export function HomeScreen() {
   const { openOverlay, setPlannerMode, setLiveMode } = useApp();
   const { area, locating, detectLocation } = useAlerts();
+  const { isPro, openPaywall } = usePro();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [sheetFrac, setSheetFrac] = useState(SNAP_HOME);
@@ -590,12 +592,16 @@ export function HomeScreen() {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (!isPro) {
+                        openPaywall("City Pulse AI Radar");
+                        return;
+                      }
                       setLiveMode("pulse");
                       openOverlay("liveTracking");
                     }}
                     className="mt-2.5 rounded-full bg-white px-3.5 py-1.5 text-[10.5px] font-extrabold tracking-wide text-[#0E8A4F] shadow-sm transition active:scale-95"
                   >
-                    Open pulse
+                    {isPro ? "Open pulse" : "🔒 Unlock Pro"}
                   </button>
                 </div>
               </div>
@@ -659,10 +665,16 @@ export function HomeScreen() {
                     </p>
                   </div>
                   <button
-                    onClick={() => openOverlay("liveTracking")}
+                    onClick={() => {
+                      if (!isPro) {
+                        openPaywall("Live Bus Tracking");
+                        return;
+                      }
+                      openOverlay("liveTracking");
+                    }}
                     className="mt-1 shrink-0 rounded-full bg-[#1A6FE0] px-3.5 py-2 text-[11.5px] font-bold text-white shadow-[0_4px_12px_rgba(26,111,224,0.35)] transition active:scale-95"
                   >
-                    Show all ›
+                    {isPro ? "Show all ›" : "🔒 Pro ›"}
                   </button>
                 </div>
 

@@ -18,6 +18,8 @@ import { IncidentNotificationCenter } from "@/components/app/AlertsCenter";
 import { NotificationsOverlay } from "@/components/app/subscreens/NotificationsOverlay";
 import { ReportIncidentOverlay } from "@/components/app/subscreens/ReportIncidentOverlay";
 import { DataCatalogOverlay } from "@/components/app/subscreens/DataCatalogOverlay";
+import { PaywallModal } from "@/components/app/PaywallModal";
+import { usePro } from "@/lib/pro-store";
 import {
   QrScanOverlay,
   SafetyOverlay,
@@ -187,6 +189,11 @@ export function ChennaiOneApp() {
     return () => window.removeEventListener("resize", check);
   }, []);
 
+  const checkPro = usePro((s) => s.checkPro);
+  useEffect(() => {
+    void checkPro();
+  }, [checkPro]);
+
   useEffect(() => {
     const t1 = setTimeout(() => setSplash("leaving"), 1500);
     const t2 = setTimeout(() => setSplash("off"), 2000);
@@ -206,6 +213,7 @@ export function ChennaiOneApp() {
             <IncidentNotificationCenter />
           </main>
           <BottomNav />
+          <PaywallModal />
           {splash !== "off" && <Splash leaving={splash === "leaving"} />}
         </div>
       </div>
@@ -250,6 +258,7 @@ export function ChennaiOneApp() {
               <StatusBar />
             </div>
             <BottomNav />
+            <PaywallModal />
             {splash !== "off" && <Splash leaving={splash === "leaving"} />}
           </div>
         </div>
