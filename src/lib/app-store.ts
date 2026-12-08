@@ -13,6 +13,7 @@ export type Overlay =
   | "explore" // Heritage / Museum / Park listings
   | "busBooking" // scan & book flow
   | "metroBooking"
+  | "trainBooking"
   | "place"
   | "serviceDetail"
   | "search"

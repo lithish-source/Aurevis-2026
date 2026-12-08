@@ -22,10 +22,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "invalid JSON" }, { status: 400 });
   }
 
-  const mode = body.mode === "metro" ? "metro" : "bus";
+  const mode = body.mode === "metro" ? "metro" : body.mode === "train" ? "train" : "bus";
+  const prefix = mode === "metro" ? "MTX" : mode === "train" ? "UTS" : "MTB";
   const ref =
     body.ref?.trim() ||
-    `${mode === "metro" ? "MTX" : "MTB"}-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`;
+    `${prefix}-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`;
   const fare = Number.isFinite(body.fare) ? Number(body.fare) : 0;
 
   const result = await dualWrite("ticketPurchase", "ticket_purchases", {

@@ -5,8 +5,18 @@ import React from "react";
 // ─────────────────────────────────────────────────────────────────────────────
 // Original inline SVG artwork used across the app. All drawn from scratch.
 
-/** Deterministic QR-style pattern (decorative, not a real code). */
-export function QrPattern({ seed = 7, size = 180, className = "" }: { seed?: number; size?: number; className?: string }) {
+/** Deterministic QR-style pattern with optional center badge (e.g. "TESTING"). */
+export function QrPattern({
+  seed = 7,
+  size = 180,
+  centerLabel,
+  className = "",
+}: {
+  seed?: number;
+  size?: number;
+  centerLabel?: string;
+  className?: string;
+}) {
   const n = 21;
   const cell = size / n;
   // simple LCG for deterministic pattern
@@ -36,6 +46,8 @@ export function QrPattern({ seed = 7, size = 180, className = "" }: { seed?: num
   };
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
+      // Leave clean center window if centerLabel is provided
+      if (centerLabel && r >= 8 && r <= 12 && c >= 6 && c <= 14) continue;
       const on = inFinder(r, c) ? finderSolid(r, c) : rand() > 0.52;
       if (on) {
         cells.push(
@@ -48,6 +60,31 @@ export function QrPattern({ seed = 7, size = 180, className = "" }: { seed?: num
     <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} className={className} role="img" aria-label="Ticket QR code">
       <rect width={size} height={size} fill="#fff" />
       {cells}
+      {centerLabel && (
+        <g>
+          <rect
+            x={size * 0.25}
+            y={size * 0.41}
+            width={size * 0.5}
+            height={size * 0.18}
+            rx={6}
+            fill="#1F3F66"
+            stroke="#FFFFFF"
+            strokeWidth={2}
+          />
+          <text
+            x={size / 2}
+            y={size * 0.525}
+            textAnchor="middle"
+            fontSize={Math.max(9, size * 0.075)}
+            fontWeight="800"
+            fill="#FFFFFF"
+            letterSpacing="1.2"
+          >
+            {centerLabel}
+          </text>
+        </g>
+      )}
     </svg>
   );
 }

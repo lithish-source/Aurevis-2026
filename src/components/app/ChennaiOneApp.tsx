@@ -27,6 +27,7 @@ import {
   SearchOverlay,
   ServiceDetailOverlay,
   MetroBookingOverlay,
+  TrainBookingOverlay,
   PlaceOverlay,
 } from "@/components/app/subscreens/Overlays";
 
@@ -135,6 +136,8 @@ function OverlayRouter() {
       return <QrScanOverlay />;
     case "metroBooking":
       return <MetroBookingOverlay />;
+    case "trainBooking":
+      return <TrainBookingOverlay />;
     case "safety":
       return <SafetyOverlay />;
     case "explore":

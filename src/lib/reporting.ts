@@ -19,7 +19,7 @@ export type StoredUser = {
 export type StoredTicket = {
   id: string;
   ref: string;
-  mode: "bus" | "metro";
+  mode: "bus" | "metro" | "train";
   routeNo?: string | null;
   from: string;
   to: string;
@@ -157,7 +157,7 @@ export async function reportSignUp(input: { name: string; phone?: string; email?
 }
 
 export async function reportTicket(input: {
-  mode: "bus" | "metro";
+  mode: "bus" | "metro" | "train";
   routeNo?: string;
   from: string;
   to: string;

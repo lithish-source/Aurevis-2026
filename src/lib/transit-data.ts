@@ -418,7 +418,7 @@ export const PROMOS: Promo[] = [
 
 export type ActiveTicket = {
   id: string;
-  mode: "bus" | "metro";
+  mode: "bus" | "metro" | "train";
   from: string;
   to: string;
   passengers: number;
@@ -433,16 +433,16 @@ export const ACTIVE_TICKET: ActiveTicket = {
   from: "Government Estate",
   to: "Meenambakkam",
   passengers: 1,
-  fare: 40,
+  fare: 32,
   validTill: "Today, 9:45 PM",
   issued: "3:47 PM",
 };
 
-export const TICKET_HISTORY: { id: string; mode: "bus" | "metro" | "pass"; title: string; sub: string; fare: number; date: string }[] = [
-  { id: "MTB-7710-9931", mode: "bus", title: "Bus 21G · Parrys → Tambaram", sub: "1 passenger · Ordinary", fare: 25, date: "Yesterday" },
-  { id: "MTX-6604-8120", mode: "metro", title: "Metro · Guindy → Central", sub: "2 passengers", fare: 60, date: "Nov 2" },
-  { id: "PAS-2291-0047", mode: "pass", title: "Metro Monthly Pass", sub: "Valid Oct 1 – Oct 31", fare: 1000, date: "Oct 1" },
-  { id: "MTB-5543-2210", mode: "bus", title: "Bus 578 · CMBT → Sriperumbudur", sub: "1 passenger · Deluxe", fare: 35, date: "Sep 29" },
+export const TICKET_HISTORY: { id: string; mode: "bus" | "metro" | "train" | "pass"; title: string; sub: string; fare: number; date: string }[] = [
+  { id: "MTB-7710-9931", mode: "bus", title: "Bus 21G · Broadway → Tambaram", sub: "1 passenger · Deluxe", fare: 27, date: "Yesterday" },
+  { id: "MTX-6604-8120", mode: "metro", title: "Metro · Guindy → Central Metro", sub: "2 passengers · 20% QR off", fare: 48, date: "Nov 2" },
+  { id: "UTS-4910-2218", mode: "train", title: "Suburban · Minjur → Chennai Central", sub: "1 adult · Second Class (II)", fare: 10, date: "Oct 28" },
+  { id: "PAS-2291-0047", mode: "pass", title: "MTC Gold Pass (Non-AC)", sub: "Unlimited Ordinary/Express/Deluxe", fare: 1000, date: "Oct 1" },
 ];
 
 // ─── Safety ──────────────────────────────────────────────────────────────────
@@ -666,19 +666,101 @@ export type TravelPass = {
   active?: boolean;
 };
 
+function haversineKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const R = 6371;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lon - a.lon);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
+/** Official CMRL Chennai Metro fare slabs (20% off for digital App/QR tickets). */
+export function calcMetroFare(fromName: string, toName: string): { standard: number; qrFare: number; km: number } {
+  if (!fromName || !toName || fromName === toName) return { standard: 10, qrFare: 8, km: 1.5 };
+  const p1 = MAP_METRO_STATIONS.find((s) => s.name === fromName);
+  const p2 = MAP_METRO_STATIONS.find((s) => s.name === toName);
+  const km = p1 && p2 ? Math.max(1.2, haversineKm(p1, p2) * 1.18) : 8.5;
+  const standard = km <= 2 ? 10 : km <= 5 ? 20 : km <= 12 ? 30 : km <= 21 ? 40 : 50;
+  const qrFare = Math.round(standard * 0.8); // 20% CMRL digital QR discount
+  return { standard, qrFare, km: Number(km.toFixed(1)) };
+}
+
+export type BusServiceType = "Ordinary" | "Express" | "Deluxe" | "AC";
+
+/** Official MTC Chennai stage-based bus fares by service type. */
+export function calcBusFare(fromName: string, toName: string, service: BusServiceType): number {
+  const p1 = MAP_BUS_STOPS.find((s) => s.name === fromName);
+  const p2 = MAP_BUS_STOPS.find((s) => s.name === toName);
+  const km = p1 && p2 ? Math.max(1.5, haversineKm(p1, p2) * 1.2) : 8;
+  const ratio = Math.min(1, km / 25);
+  if (service === "Ordinary") return Math.round(5 + ratio * 19); // ₹5 – ₹24
+  if (service === "Express") return Math.round(7 + ratio * 28); // ₹7 – ₹35
+  if (service === "Deluxe") return Math.round(11 + ratio * 38); // ₹11 – ₹49
+  return Math.round(15 + ratio * 65); // AC: ₹15 – ₹80
+}
+
+export type TrainClassType = "Second Class (II)" | "First Class (FC)";
+
+/** Official Chennai Suburban Railway (UTS) distance-slab fares. */
+export function calcTrainFare(fromName: string, toName: string, trainClass: TrainClassType): { fare: number; km: number } {
+  const p1 = MAP_RAILWAY_STATIONS.find((s) => s.name === fromName);
+  const p2 = MAP_RAILWAY_STATIONS.find((s) => s.name === toName);
+  const km = p1 && p2 ? Math.max(2, haversineKm(p1, p2) * 1.15) : 12;
+  if (trainClass === "Second Class (II)") {
+    const fare = km <= 10 ? 5 : km <= 25 ? 10 : km <= 45 ? 15 : 20;
+    return { fare, km: Number(km.toFixed(1)) };
+  }
+  const fare = km <= 10 ? 35 : km <= 25 ? 65 : km <= 45 ? 95 : 125;
+  return { fare, km: Number(km.toFixed(1)) };
+}
+
 export const TRAVEL_PASSES: TravelPass[] = [
   {
-    id: "metro-monthly",
-    name: "Metro Monthly Pass",
-    operator: "CMRL · Blue & Green Lines",
+    id: "bus-gold",
+    name: "MTC Gold Pass (Non-AC)",
+    operator: "MTC · Ordinary, Express & Deluxe",
     price: 1000,
-    validity: "Valid 1 Nov – 30 Nov",
-    note: "Auto-renews on 30 Nov",
-    color: "#1A6FE0",
-    icon: "metro",
+    validity: "30 days · Unlimited Non-AC rides",
+    note: "Official Chennai One MTC Pass",
+    color: "#B07818",
+    icon: "bus",
     active: true,
   },
-  { id: "bus-monthly", name: "MTC Monthly Pass", operator: "MTC · Ordinary & Deluxe", price: 1200, validity: "30 days from purchase", color: "#B07818", icon: "bus" },
-  { id: "student", name: "Student Concession", operator: "MTC · School & College", price: 300, validity: "Full academic year", color: "#1E9E5A", icon: "student" },
-  { id: "tourist", name: "Tourist Day Pass", operator: "Bus + Metro + Train", price: 150, validity: "1 day · unlimited rides", color: "#E8442E", icon: "tourist" },
+  {
+    id: "bus-diamond",
+    name: "MTC Diamond Pass (All + AC)",
+    operator: "MTC · All Buses incl. Electric AC",
+    price: 2000,
+    validity: "30 days · Unlimited AC & Non-AC",
+    color: "#1A6FE0",
+    icon: "bus",
+  },
+  {
+    id: "metro-monthly",
+    name: "CMRL Metro Monthly Pass",
+    operator: "CMRL · Blue, Green & Yellow Lines",
+    price: 2500,
+    validity: "30 days · Unlimited Metro rides",
+    color: "#1F3F66",
+    icon: "metro",
+  },
+  {
+    id: "student",
+    name: "Student Concession Pass",
+    operator: "MTC · School & College",
+    price: 300,
+    validity: "Full academic year",
+    color: "#1E9E5A",
+    icon: "student",
+  },
+  {
+    id: "tourist",
+    name: "CMRL Tourist Day Pass",
+    operator: "CMRL · Unlimited Metro (1 Day)",
+    price: 150,
+    validity: "1 day · ₹50 refundable deposit",
+    color: "#E8442E",
+    icon: "tourist",
+  },
 ];

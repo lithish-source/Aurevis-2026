@@ -1,24 +1,47 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/lib/app-store";
 import { OverlayShell } from "@/components/app/OverlayShell";
-import { EXPLORE_PLACES, EMERGENCY_NUMBERS, TRUSTED_CONTACTS } from "@/lib/transit-data";
+import {
+  calcBusFare,
+  calcMetroFare,
+  calcTrainFare,
+  EXPLORE_PLACES,
+  EMERGENCY_NUMBERS,
+  MAP_BUS_STOPS,
+  MAP_METRO_STATIONS,
+  MAP_RAILWAY_STATIONS,
+  TRUSTED_CONTACTS,
+  type BusServiceType,
+  type TrainClassType,
+} from "@/lib/transit-data";
+import { distanceKm } from "@/lib/alerts";
 import { useAlerts } from "@/components/app/AlertsCenter";
 import { PLACE_ART, QrPattern } from "@/components/app/Art";
 import { reportSos, reportTicket } from "@/lib/reporting";
 import { cn } from "@/lib/utils";
 
-// ─── QR scanner (BUS QR) ─────────────────────────────────────────────────────
+// ─── QR scanner & Bus booking (MTC BUS) ──────────────────────────────────────
 
 const OTP_DIGITS = 4;
+const BUS_ROUTES = ["21G", "578", "102", "47A", "S26", "54P"] as const;
+const BUS_SERVICES: BusServiceType[] = ["Ordinary", "Express", "Deluxe", "AC"];
 
 export function QrScanOverlay() {
   const { closeOverlay, setTab } = useApp();
   const [phase, setPhase] = useState<"scan" | "otp" | "book" | "done">("scan");
   const [otp, setOtp] = useState<string[]>(Array(OTP_DIGITS).fill(""));
+  const [routeNo, setRouteNo] = useState<string>("21G");
+  const [serviceType, setServiceType] = useState<BusServiceType>("Deluxe");
+  const [fromStop, setFromStop] = useState<string>("Guindy Industrial Estate");
+  const [toStop, setToStop] = useState<string>("Tambaram Bus Stand");
   const [passengers, setPassengers] = useState(1);
   const [paying, setPaying] = useState(false);
+  const [bookedRef, setBookedRef] = useState<string>("MTB-9104-7731");
+
+  const unitFare = useMemo(() => calcBusFare(fromStop, toStop, serviceType), [fromStop, toStop, serviceType]);
+  const totalFare = unitFare * passengers;
 
   // simulated scan success
   useEffect(() => {
@@ -41,38 +64,41 @@ export function QrScanOverlay() {
 
   const pay = () => {
     setPaying(true);
-    // report the ticket purchase to the DB (local + Supabase), then confirm
     reportTicket({
       mode: "bus",
-      routeNo: "21G",
-      from: "Guindy",
-      to: "Tambaram Sanatorium",
+      routeNo: `${routeNo} · ${serviceType}`,
+      from: fromStop,
+      to: toStop,
       passengers,
-      fare: passengers * 25,
-    }).finally(() => {
-      setPaying(false);
-      setPhase("done");
-    });
+      fare: totalFare,
+    })
+      .then((res) => {
+        if (res.ticket?.ref) setBookedRef(res.ticket.ref);
+      })
+      .finally(() => {
+        setPaying(false);
+        setPhase("done");
+      });
   };
 
   return (
-    <OverlayShell title="Bus QR Ticket" onClose={closeOverlay} headerClass="bg-[#12233B] text-white">
+    <OverlayShell title="MTC Bus Ticket" onClose={closeOverlay} headerClass="bg-[#12233B] text-white">
       {phase === "scan" && (
         <div className="flex h-full flex-col items-center bg-[#0D1B2A] px-6 pt-6">
           <p className="text-center text-[13px] font-medium text-sky-200/80">
             Align the QR sticker inside the frame
           </p>
           {/* viewfinder */}
-          <div className="relative mt-6 aspect-square w-full max-w-[260px]">
+          <div className="relative mt-6 aspect-square w-full max-w-[240px]">
             <span className="absolute left-0 top-0 h-10 w-10 rounded-tl-2xl border-l-[5px] border-t-[5px] border-[#2FE888]" />
             <span className="absolute right-0 top-0 h-10 w-10 rounded-tr-2xl border-r-[5px] border-t-[5px] border-[#2FE888]" />
             <span className="absolute bottom-0 left-0 h-10 w-10 rounded-bl-2xl border-b-[5px] border-l-[5px] border-[#2FE888]" />
             <span className="absolute bottom-0 right-0 h-10 w-10 rounded-br-2xl border-b-[5px] border-r-[5px] border-[#2FE888]" />
             {/* fake sticker */}
             <div className="absolute inset-8 flex flex-col items-center justify-center gap-2 rounded-xl bg-white/95 p-4 opacity-90">
-              <QrPattern seed={99} size={120} />
+              <QrPattern seed={99} size={110} centerLabel="TESTING" />
               <span className="text-[10px] font-bold text-slate-700">MTC · SCAN &amp; BOOK</span>
-              <span className="text-[8.5px] text-slate-400">Route 21G · Reg TN-01-B-5542</span>
+              <span className="text-[8.5px] text-slate-400">Route 21G · Reg TN-01-AN-5542</span>
             </div>
             {/* scanline */}
             <span
@@ -80,10 +106,16 @@ export function QrScanOverlay() {
               style={{ animation: "scanline 2.1s ease-in-out infinite" }}
             />
           </div>
-          <div className="mt-6 flex items-center gap-2 rounded-full bg-white/10 px-4 py-2">
+          <div className="mt-5 flex items-center gap-2 rounded-full bg-white/10 px-4 py-2">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#2FE888]" />
             <span className="text-[11.5px] font-semibold text-sky-100">Detecting code…</span>
           </div>
+          <button
+            onClick={() => setPhase("book")}
+            className="mt-4 rounded-full border border-white/25 bg-white/10 px-5 py-2 text-[12px] font-bold text-white transition active:scale-95"
+          >
+            Select Route &amp; Stops Manually ›
+          </button>
           <p className="mt-auto pb-8 text-center text-[10.5px] leading-relaxed text-sky-200/50">
             Every MTC bus carries a QR sticker near the door and inside near the poles.
           </p>
@@ -101,11 +133,11 @@ export function QrScanOverlay() {
               </span>
               <div>
                 <p className="text-[14.5px] font-bold text-slate-900">Bus detected</p>
-                <p className="text-[11.5px] text-slate-500">Route 21G · GST Road Express</p>
+                <p className="text-[11.5px] text-slate-500">Route {routeNo} · MTC Chennai</p>
               </div>
             </div>
             <p className="mt-4 text-[12.5px] leading-relaxed text-slate-600">
-              Enter the <span className="font-bold">4-digit OTP</span> printed on the sticker inside the bus to confirm.
+              Enter the <span className="font-bold">4-digit OTP</span> printed on the sticker inside the bus (any 4 digits for testing).
             </p>
             <div className="mt-4 flex justify-center gap-3">
               {otp.map((d, i) => (
@@ -136,82 +168,139 @@ export function QrScanOverlay() {
       )}
 
       {phase === "book" && (
-        <div className="px-5 pt-6">
-          <div className="rounded-[22px] bg-white p-5 shadow-sm">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Journey</p>
-            <div className="mt-2 flex items-center gap-2">
-              <span className="text-[14px] font-bold text-slate-900">Guindy</span>
-              <span className="flex-1 border-t-2 border-dotted border-slate-300" />
-              <span className="text-[14px] font-bold text-slate-900">Tambaram Sanatorium</span>
+        <div className="px-4 pb-8 pt-4">
+          <div className="rounded-[22px] bg-white p-4 shadow-sm space-y-4">
+            <div>
+              <p className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Bus Route</p>
+              <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+                {BUS_ROUTES.map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => setRouteNo(r)}
+                    className={cn(
+                      "shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-extrabold transition",
+                      routeNo === r ? "bg-[#1A56DB] text-white" : "bg-slate-100 text-slate-600",
+                    )}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <p className="mt-5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Passengers</p>
-            <div className="mt-2 flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3">
-              <button
-                onClick={() => setPassengers((p) => Math.max(1, p - 1))}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[18px] font-bold text-slate-600 transition active:scale-90"
-                aria-label="Remove passenger"
-              >
-                −
-              </button>
-              <span className="text-[16px] font-extrabold text-slate-900">{passengers}</span>
-              <button
-                onClick={() => setPassengers((p) => Math.min(6, p + 1))}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1A56DB] text-[18px] font-bold text-white transition active:scale-90"
-                aria-label="Add passenger"
-              >
-                +
-              </button>
+            <div>
+              <p className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Bus Service Type (MTC Official Slab)</p>
+              <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+                {BUS_SERVICES.map((svc) => (
+                  <button
+                    key={svc}
+                    onClick={() => setServiceType(svc)}
+                    className={cn(
+                      "rounded-xl py-2 text-[11px] font-bold transition",
+                      serviceType === svc ? "bg-[#B07818] text-white shadow-sm" : "bg-slate-100 text-slate-600",
+                    )}
+                  >
+                    {svc}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between rounded-xl bg-[#F1F3F6] px-4 py-3">
-              <span className="text-[12.5px] font-semibold text-slate-600">Total fare</span>
-              <span className="text-[18px] font-extrabold text-slate-900">₹{passengers * 25}</span>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Boarding Stop</label>
+                <select
+                  value={fromStop}
+                  onChange={(e) => setFromStop(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[12px] font-semibold text-slate-800"
+                >
+                  {MAP_BUS_STOPS.map((s) => (
+                    <option key={s.name} value={s.name}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Destination Stop</label>
+                <select
+                  value={toStop}
+                  onChange={(e) => setToStop(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[12px] font-semibold text-slate-800"
+                >
+                  {MAP_BUS_STOPS.filter((s) => s.name !== fromStop).map((s) => (
+                    <option key={s.name} value={s.name}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Passengers</p>
+              <div className="mt-1.5 flex items-center justify-between rounded-xl border border-slate-200 px-4 py-2.5">
+                <button
+                  onClick={() => setPassengers((p) => Math.max(1, p - 1))}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[18px] font-bold text-slate-600"
+                  aria-label="Remove passenger"
+                >
+                  −
+                </button>
+                <span className="text-[16px] font-extrabold text-slate-900">{passengers}</span>
+                <button
+                  onClick={() => setPassengers((p) => Math.min(6, p + 1))}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1A56DB] text-[18px] font-bold text-white"
+                  aria-label="Add passenger"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl bg-[#F1F3F6] px-4 py-3">
+              <div>
+                <span className="block text-[11px] font-semibold text-slate-500">₹{unitFare} × {passengers} ({serviceType})</span>
+                <span className="text-[12.5px] font-bold text-slate-700">Total MTC Fare</span>
+              </div>
+              <span className="text-[20px] font-extrabold text-slate-900">₹{totalFare}</span>
             </div>
           </div>
 
           <button
             onClick={pay}
             disabled={paying}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E53935] py-3.5 text-[14px] font-bold text-white shadow-lg shadow-rose-900/20 transition active:scale-[0.98] disabled:opacity-70"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E53935] py-3.5 text-[14px] font-bold text-white shadow-lg shadow-rose-900/20 transition active:scale-[0.98] disabled:opacity-70"
           >
-            {paying ? (
-              <>
-                <svg viewBox="0 0 24 24" className="h-4.5 w-4.5 animate-spin" fill="none" aria-hidden>
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
-                  <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                </svg>
-                Paying via UPI…
-              </>
-            ) : (
-              <>Pay ₹{passengers * 25} with UPI</>
-            )}
+            {paying ? "Issuing MTC E-Ticket…" : `Pay ₹${totalFare} with UPI`}
           </button>
-          <p className="mt-3 text-center text-[10.5px] text-slate-400">Powered by Chennai One payments · PCI-DSS secure</p>
+          <p className="mt-2.5 text-center text-[10.5px] text-slate-400">Powered by Chennai One payments · Official MTC stage fare</p>
         </div>
       )}
 
       {phase === "done" && (
-        <div className="flex h-full flex-col items-center px-6 pt-10">
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100">
-            <svg viewBox="0 0 24 24" className="h-10 w-10 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <div className="flex h-full flex-col items-center px-6 pt-8">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
+            <svg viewBox="0 0 24 24" className="h-9 w-9 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M20 6L9 17l-5-5" />
             </svg>
           </span>
-          <h2 className="mt-4 text-[20px] font-extrabold text-slate-900">Ticket booked!</h2>
+          <h2 className="mt-3 text-[20px] font-extrabold text-slate-900">MTC Bus Ticket Issued!</h2>
           <p className="mt-1 text-center text-[12.5px] text-slate-500">
-            ₹{passengers * 25} paid · {passengers} passenger{passengers > 1 ? "s" : ""}
+            ₹{totalFare} paid · {passengers} passenger{passengers > 1 ? "s" : ""} · {serviceType}
           </p>
-          <div className="mt-6 w-full rounded-[26px] bg-white p-5 shadow-lg">
-            <div className="rounded-2xl border-[6px] border-[#1F3F66]/90 p-1.5">
-              <QrPattern seed={123} size={200} className="mx-auto" />
+          <div className="mt-5 w-full overflow-hidden rounded-[22px] bg-white shadow-lg">
+            <div className="bg-gradient-to-r from-[#B07818] to-[#D99B26] px-4 py-3 text-white">
+              <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider">
+                <span>MTC CHENNAI · {routeNo}</span>
+                <span className="rounded-full bg-white/20 px-2 py-0.5">TESTING</span>
+              </div>
+              <p className="mt-1 text-[14px] font-extrabold">{fromStop} → {toStop}</p>
             </div>
-            <p className="mt-3 text-center font-mono text-[13px] font-bold tracking-widest text-slate-800">MTB-9104-7731</p>
-            <p className="mt-1 text-center text-[10.5px] text-slate-400">Valid for 60 minutes · Guindy → Tambaram Sanatorium</p>
+            <div className="p-4 text-center">
+              <p className="font-mono text-[14px] font-extrabold tracking-widest text-slate-800">{bookedRef}</p>
+              <p className="mt-1 text-[11px] text-slate-400">Reg: TN-01-AN-5542 · Valid for 60 mins</p>
+            </div>
           </div>
           <button
             onClick={() => setTab("tickets")}
-            className="mt-6 w-full rounded-2xl bg-[#1A56DB] py-3.5 text-[14px] font-bold text-white shadow-lg shadow-blue-900/20 transition active:scale-[0.98]"
+            className="mt-5 w-full rounded-2xl bg-[#1A56DB] py-3.5 text-[14px] font-bold text-white shadow-lg shadow-blue-900/20 transition active:scale-[0.98]"
           >
             View my tickets
           </button>
@@ -627,27 +716,37 @@ export function SearchOverlay() {
   );
 }
 
-// ─── Metro booking ───────────────────────────────────────────────────────────
-
-const METRO_FARE_STATIONS = [
-  { name: "Wimco Nagar", fare: 10 },
-  { name: "Central Metro", fare: 20 },
-  { name: "Alandur", fare: 30 },
-  { name: "Meenambakkam", fare: 40 },
-  { name: "Airport", fare: 50 },
-];
+// ─── Metro booking (CMRL 20% Off Digital QR) ─────────────────────────────────
 
 export function MetroBookingOverlay() {
   const { closeOverlay, setTab } = useApp();
-  const [from, setFrom] = useState("Government Estate");
-  const [to, setTo] = useState("Meenambakkam");
+  const { area } = useAlerts();
+
+  const nearestMetro = useMemo(() => {
+    let best = MAP_METRO_STATIONS[0].name;
+    let minD = Infinity;
+    for (const s of MAP_METRO_STATIONS) {
+      const d = distanceKm({ lat: area.lat, lon: area.lon }, s);
+      if (d < minD) {
+        minD = d;
+        best = s.name;
+      }
+    }
+    return best;
+  }, [area.lat, area.lon]);
+
+  const [from, setFrom] = useState(nearestMetro);
+  const [to, setTo] = useState("Vadapalani");
   const [passengers, setPassengers] = useState(1);
   const [trips, setTrips] = useState(1);
-  const fare = 40 * passengers * trips;
+
+  const { standard, qrFare, km } = useMemo(() => calcMetroFare(from, to), [from, to]);
+  const totalStandard = standard * passengers * trips;
+  const fare = qrFare * passengers * trips;
 
   return (
     <OverlayShell
-      title="Book Metro Ticket"
+      title="Book Metro QR Ticket"
       onClose={closeOverlay}
       headerClass="bg-[#1F3F66] text-white"
       footer={
@@ -655,7 +754,7 @@ export function MetroBookingOverlay() {
           onClick={() => {
             reportTicket({
               mode: "metro",
-              routeNo: "BL-1",
+              routeNo: "CMRL-QR",
               from,
               to,
               passengers,
@@ -667,43 +766,36 @@ export function MetroBookingOverlay() {
           }}
           className="w-full rounded-2xl bg-[#1A56DB] py-3.5 text-[14px] font-bold text-white shadow-lg shadow-blue-900/20 transition active:scale-[0.98]"
         >
-          Pay ₹{fare} &amp; get QR ticket
+          Pay ₹{fare} (20% QR Off) &amp; get ticket
         </button>
       }
     >
       <div className="px-4 pb-6 pt-4">
         <div className="rounded-[22px] bg-white p-5 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">From</p>
-          <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {METRO_FARE_STATIONS.map((s) => (
-              <button
-                key={s.name}
-                onClick={() => setFrom(s.name)}
-                className={cn(
-                  "shrink-0 rounded-full px-3.5 py-2 text-[11.5px] font-bold transition active:scale-95",
-                  from === s.name ? "bg-[#1F3F66] text-white" : "bg-slate-100 text-slate-600"
-                )}
-              >
-                {s.name}
-              </button>
-            ))}
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">From (Nearest: {nearestMetro})</p>
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-700">20% App QR Discount</span>
           </div>
+          <select
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13px] font-bold text-slate-800"
+          >
+            {MAP_METRO_STATIONS.map((s) => (
+              <option key={s.name} value={s.name}>{s.name}</option>
+            ))}
+          </select>
 
           <p className="mt-4 text-[11px] font-bold uppercase tracking-wide text-slate-400">To</p>
-          <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {METRO_FARE_STATIONS.map((s) => (
-              <button
-                key={s.name}
-                onClick={() => setTo(s.name)}
-                className={cn(
-                  "shrink-0 rounded-full px-3.5 py-2 text-[11.5px] font-bold transition active:scale-95",
-                  to === s.name ? "bg-[#1F3F66] text-white" : "bg-slate-100 text-slate-600"
-                )}
-              >
-                {s.name}
-              </button>
+          <select
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13px] font-bold text-slate-800"
+          >
+            {MAP_METRO_STATIONS.filter((s) => s.name !== from).map((s) => (
+              <option key={s.name} value={s.name}>{s.name}</option>
             ))}
-          </div>
+          </select>
 
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-slate-200 p-3">
@@ -738,7 +830,7 @@ export function MetroBookingOverlay() {
                 </button>
                 <span className="text-[15px] font-extrabold text-slate-900">{trips}</span>
                 <button
-                  onClick={() => setTrips((t) => Math.min(4, t + 1))}
+                  onClick={() => setTrips((t) => Math.min(2, t + 1))}
                   className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1A56DB] text-[16px] font-bold text-white active:scale-90"
                   aria-label="Add trip"
                 >
@@ -749,16 +841,172 @@ export function MetroBookingOverlay() {
           </div>
 
           <div className="mt-4 flex items-center justify-between rounded-xl bg-[#F1F3F6] px-4 py-3">
-            <span className="text-[12.5px] font-semibold text-slate-600">
-              {from} → {to}
-            </span>
-            <span className="text-[18px] font-extrabold text-slate-900">₹{fare}</span>
+            <div>
+              <span className="block text-[11px] font-semibold text-slate-500">
+                {from} → {to} (~{km} km)
+              </span>
+              <span className="text-[10.5px] text-emerald-700 font-bold">CMRL 20% Digital QR Savings</span>
+            </div>
+            <div className="text-right">
+              <span className="mr-1.5 text-[12px] font-semibold text-slate-400 line-through">₹{totalStandard}</span>
+              <span className="text-[19px] font-extrabold text-slate-900">₹{fare}</span>
+            </div>
           </div>
         </div>
 
         <p className="mt-4 text-center text-[10.5px] leading-relaxed text-slate-400">
-          QR tickets are valid for 60 minutes from purchase. Store them offline in My Tickets.
+          QR tickets include a TESTING watermark and are valid for 60 minutes from purchase.
         </p>
+      </div>
+    </OverlayShell>
+  );
+}
+
+// ─── Suburban Train booking (UTS style) ──────────────────────────────────────
+
+export function TrainBookingOverlay() {
+  const { closeOverlay, setTab } = useApp();
+  const { area } = useAlerts();
+
+  const nearestStation = useMemo(() => {
+    let best = MAP_RAILWAY_STATIONS[0].name;
+    let minD = Infinity;
+    for (const s of MAP_RAILWAY_STATIONS) {
+      const d = distanceKm({ lat: area.lat, lon: area.lon }, s);
+      if (d < minD) {
+        minD = d;
+        best = s.name;
+      }
+    }
+    return best;
+  }, [area.lat, area.lon]);
+
+  const [from, setFrom] = useState(nearestStation);
+  const [to, setTo] = useState(nearestStation === "Chennai Central" ? "Tambaram" : "Chennai Central");
+  const [trainClass, setTrainClass] = useState<TrainClassType>("Second Class (II)");
+  const [journeyType, setJourneyType] = useState<"Single" | "Return">("Single");
+  const [passengers, setPassengers] = useState(1);
+
+  const { fare: baseFare, km } = useMemo(() => calcTrainFare(from, to, trainClass), [from, to, trainClass]);
+  const totalFare = baseFare * passengers * (journeyType === "Return" ? 2 : 1);
+
+  return (
+    <OverlayShell
+      title="Book Suburban Train (UTS)"
+      onClose={closeOverlay}
+      headerClass="bg-[#D9531E] text-white"
+      footer={
+        <button
+          onClick={() => {
+            reportTicket({
+              mode: "train",
+              routeNo: `${trainClass === "First Class (FC)" ? "FC" : "II"} · ${journeyType}`,
+              from,
+              to,
+              passengers,
+              fare: totalFare,
+            }).finally(() => {
+              setTab("tickets");
+              closeOverlay();
+            });
+          }}
+          className="w-full rounded-2xl bg-[#D9531E] py-3.5 text-[14px] font-bold text-white shadow-lg shadow-orange-900/20 transition active:scale-[0.98]"
+        >
+          Pay ₹{totalFare} &amp; Issue UTS Ticket
+        </button>
+      }
+    >
+      <div className="px-4 pb-6 pt-4">
+        <div className="rounded-[22px] bg-white p-5 shadow-sm space-y-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">From Station (Nearest: {nearestStation})</p>
+            <select
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13px] font-bold text-slate-800"
+            >
+              {MAP_RAILWAY_STATIONS.map((s) => (
+                <option key={s.name} value={s.name}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">To Station</p>
+            <select
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13px] font-bold text-slate-800"
+            >
+              {MAP_RAILWAY_STATIONS.filter((s) => s.name !== from).map((s) => (
+                <option key={s.name} value={s.name}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            {(["Second Class (II)", "First Class (FC)"] as TrainClassType[]).map((cls) => (
+              <button
+                key={cls}
+                onClick={() => setTrainClass(cls)}
+                className={cn(
+                  "rounded-xl border-2 py-2.5 text-[11.5px] font-extrabold transition",
+                  trainClass === cls ? "border-[#D9531E] bg-orange-50 text-[#B93B0E]" : "border-slate-200 text-slate-600",
+                )}
+              >
+                {cls}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-slate-200 p-3">
+              <p className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Passengers</p>
+              <div className="mt-2 flex items-center justify-between">
+                <button
+                  onClick={() => setPassengers((p) => Math.max(1, p - 1))}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[16px] font-bold text-slate-600"
+                  aria-label="Remove passenger"
+                >
+                  −
+                </button>
+                <span className="text-[15px] font-extrabold text-slate-900">{passengers}</span>
+                <button
+                  onClick={() => setPassengers((p) => Math.min(4, p + 1))}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D9531E] text-[16px] font-bold text-white"
+                  aria-label="Add passenger"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-200 p-3">
+              <p className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Journey</p>
+              <div className="mt-2 flex gap-1.5">
+                {(["Single", "Return"] as const).map((jt) => (
+                  <button
+                    key={jt}
+                    onClick={() => setJourneyType(jt)}
+                    className={cn(
+                      "flex-1 rounded-lg py-1.5 text-[11px] font-bold transition",
+                      journeyType === jt ? "bg-[#D9531E] text-white" : "bg-slate-100 text-slate-600",
+                    )}
+                  >
+                    {jt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl bg-[#FFF5EB] px-4 py-3 border border-orange-200">
+            <div>
+              <span className="block text-[11px] font-semibold text-orange-800">{from} → {to} (~{km} km)</span>
+              <span className="text-[10px] font-bold text-orange-600">Indian Railways UTS Official Slab</span>
+            </div>
+            <span className="text-[20px] font-extrabold text-slate-900">₹{totalFare}</span>
+          </div>
+        </div>
       </div>
     </OverlayShell>
   );
